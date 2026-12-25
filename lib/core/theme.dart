@@ -37,8 +37,11 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme.copyWith(
         primary: primary,
+        onPrimary: Colors.white,
         secondary: secondary,
+        onSecondary: Colors.white,
         surface: surface,
+        onSurface: ink,
       ),
       scaffoldBackgroundColor: background,
       textTheme: const TextTheme(
@@ -68,10 +71,18 @@ class AppTheme {
           letterSpacing: -0.2,
         ),
       ),
+      // Button colours are pinned for EVERY state, including disabled.
+      // Before this, a disabled button kept the white foreground on
+      // its pale disabled background, so its label was invisible
+      // (white text on a white/near-white button).
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: surfaceTint,
+          disabledForegroundColor: primaryDark,
+          iconColor: Colors.white,
+          disabledIconColor: primaryDark,
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -81,20 +92,43 @@ class AppTheme {
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: surfaceTint,
+          disabledForegroundColor: primaryDark,
+          iconColor: Colors.white,
+          disabledIconColor: primaryDark,
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: primaryDark,
+          disabledBackgroundColor: background,
+          disabledForegroundColor: const Color(0xFF475569),
+          iconColor: primaryDark,
+          disabledIconColor: const Color(0xFF475569),
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           side: const BorderSide(color: primary, width: 1.5),
-          foregroundColor: primary,
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primary,
+          foregroundColor: primaryDark,
+          disabledForegroundColor: const Color(0xFF475569),
+          iconColor: primaryDark,
+          disabledIconColor: const Color(0xFF475569),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -123,22 +157,53 @@ class AppTheme {
         color: Colors.white,
         elevation: 2,
         shadowColor: ink.withValues(alpha: 0.10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         margin: EdgeInsets.zero,
       ),
+      // Chips pinned too: unselected = dark text on white, selected =
+      // white text on emerald. secondarySelectedColor used to be
+      // white, which could leave a selected chip white-on-white.
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: Colors.white,
         selectedColor: primary,
-        secondarySelectedColor: Colors.white,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        secondarySelectedColor: primary,
+        disabledColor: background,
+        checkmarkColor: Colors.white,
+        side: const BorderSide(color: Color(0xFFCBD5E1)),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600, color: ink),
+        secondaryLabelStyle: const TextStyle(
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: primary,
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: primaryDark,
+          selectedBackgroundColor: primary,
+          selectedForegroundColor: Colors.white,
+          disabledBackgroundColor: background,
+          disabledForegroundColor: const Color(0xFF475569),
+        ),
       ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: Colors.white,
+        titleTextStyle: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: ink,
+        ),
+        contentTextStyle: TextStyle(fontSize: 15, color: ink, height: 1.45),
+      ),
+      popupMenuTheme: const PopupMenuThemeData(
+        color: Colors.white,
+        textStyle: TextStyle(color: ink, fontSize: 15),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: primary,
         foregroundColor: Colors.white,

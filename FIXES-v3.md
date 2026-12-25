@@ -157,3 +157,22 @@ role switch, logout).
   person logs in on their own phone with their own number.
 - CNIC photo upload to Firebase Storage still needs the owner's
   Firebase project (see README setup checklist).
+
+## v4 add-on (25 Dec 2026): white-on-white buttons + tracking
+
+- Button/chip colours are now pinned in `lib/core/theme.dart` for every
+  state: enabled, disabled and selected. A disabled button previously
+  kept white text on its pale background, and a selected chip could be
+  white-on-white; both are fixed and covered by
+  `test/button_contrast_test.dart` (25 tests total, analyze clean).
+- Tracking today: DEMO simulation. On the Tracking screen a timer moves
+  the provider marker towards the customer and counts the ETA down; the
+  map is a placeholder because no Google Maps API key is configured yet
+  (`AppConstants.googleMapsConfigured = false`).
+- Real tracking (Phase 2, can be implemented): provider phone streams
+  GPS (`LocationService.positionStream`, already written, every ~10 m)
+  -> writes `providerLocation` to the booking in Firestore -> customer
+  Tracking screen listens to that booking and moves the real Google Map
+  marker. Needs: Firebase live mode on both phones, location permission,
+  and a Google Maps API key. Background tracking while the provider app
+  is closed is a further step.
