@@ -9,6 +9,23 @@ import '../../services/app_state.dart';
 import '../../services/notification_service.dart';
 import 'active_job_screen.dart';
 
+/// Reject button style, pinned explicitly: red background with
+/// white text. The old style set only white foreground + white
+/// border, so it inherited the theme's WHITE outlined-button
+/// background and rendered white-on-white (invisible label).
+ButtonStyle get rejectRequestButtonStyle => OutlinedButton.styleFrom(
+      backgroundColor: const Color(0xFFDC2626),
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: const Color(0xFF991B1B),
+      disabledForegroundColor: Colors.white,
+      iconColor: Colors.white,
+      disabledIconColor: Colors.white,
+      side: const BorderSide(color: Colors.white, width: 1.5),
+      minimumSize: const Size.fromHeight(52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    );
+
 /// Incoming booking request: loud alert, 3-minute countdown,
 /// Accept with ETA confirmation, or Reject.
 ///
@@ -238,25 +255,49 @@ class _IncomingRequestScreenState extends State<IncomingRequestScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white),
-                      ),
+                    child: OutlinedButton.icon(
+                      style: rejectRequestButtonStyle,
                       onPressed: _reject,
-                      child: const Text('Reject'),
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      label: const Text(
+                        'Reject',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     flex: 2,
-                    child: ElevatedButton(
+                    child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: const Color(0xFF095C43),
+                        disabledBackgroundColor: const Color(0xFFD1FAE5),
+                        disabledForegroundColor: const Color(0xFF064E3B),
+                        iconColor: const Color(0xFF095C43),
+                        minimumSize: const Size.fromHeight(52),
+                        textStyle: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       onPressed: _accept,
-                      child: const Text('Accept Request'),
+                      icon: const Icon(
+                        Icons.check,
+                        color: Color(0xFF095C43),
+                      ),
+                      label: const Text(
+                        'Accept Request',
+                        style: TextStyle(
+                          color: Color(0xFF095C43),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ],

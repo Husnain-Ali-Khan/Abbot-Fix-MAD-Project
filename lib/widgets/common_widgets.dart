@@ -205,14 +205,22 @@ class CenteredActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < actions.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: actions[i]),
+    // The fixed height is REQUIRED, not cosmetic: these rows sit
+    // inside a Card/Column in a ListView, where height is unbounded.
+    // A stretch Row there tries to stretch its children to an
+    // infinite height, layout throws, and the whole screen body
+    // renders blank (Active Job + Track Provider, Dec 25 report).
+    return SizedBox(
+      height: 72,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: actions[i]),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

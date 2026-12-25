@@ -95,8 +95,17 @@ class MapPlaceholder extends StatelessWidget {
         : ((centerLat - providerLat!) / 0.05).clamp(-1.0, 1.0);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final pinLeft = constraints.maxWidth * (0.5 + providerDx * 0.38) - 15;
-        final pinTop = constraints.maxHeight * (0.5 + providerDy * 0.38) - 30;
+        // Use the fixed [height], NOT constraints.maxHeight: inside a
+        // ListView maxHeight is infinite, which put the provider pin
+        // at top = infinity (invisible / broken layout).
+        final mapWidth =
+            constraints.maxWidth.isFinite ? constraints.maxWidth : 320.0;
+        final pinLeft = (mapWidth * (0.5 + providerDx * 0.38) - 15)
+            .clamp(4.0, mapWidth - 44)
+            .toDouble();
+        final pinTop = (height * (0.5 + providerDy * 0.38) - 30)
+            .clamp(4.0, height - 54)
+            .toDouble();
         return Container(
           height: height,
           width: double.infinity,
