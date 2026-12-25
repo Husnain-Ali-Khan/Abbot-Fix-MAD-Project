@@ -11,55 +11,55 @@ class DemoData {
   DemoData._();
 
   static List<ServiceCategory> services() => const [
-    ServiceCategory(
-      id: 'barber',
-      name: 'Barber',
-      description: 'Haircut, beard, facial at home',
-      iconName: 'content_cut',
-    ),
-    ServiceCategory(
-      id: 'plumber',
-      name: 'Plumber',
-      description: 'Leakage, fitting, motor repair',
-      iconName: 'plumbing',
-    ),
-    ServiceCategory(
-      id: 'electrician',
-      name: 'Electrician',
-      description: 'Wiring, fans, UPS, faults',
-      iconName: 'electrical_services',
-    ),
-    ServiceCategory(
-      id: 'carpenter',
-      name: 'Carpenter',
-      description: 'Doors, furniture repair',
-      iconName: 'carpenter',
-    ),
-    ServiceCategory(
-      id: 'painter',
-      name: 'Painter',
-      description: 'Room and house painting',
-      iconName: 'format_paint',
-    ),
-    ServiceCategory(
-      id: 'ac_technician',
-      name: 'AC Technician',
-      description: 'AC service, gas, repair',
-      iconName: 'ac_unit',
-    ),
-    ServiceCategory(
-      id: 'cleaner',
-      name: 'Home Cleaning',
-      description: 'Deep cleaning, sofa, kitchen',
-      iconName: 'cleaning_services',
-    ),
-    ServiceCategory(
-      id: 'tutor',
-      name: 'Tutor',
-      description: 'Home tuition, all classes',
-      iconName: 'school',
-    ),
-  ];
+        ServiceCategory(
+          id: 'barber',
+          name: 'Barber',
+          description: 'Haircut, beard, facial at home',
+          iconName: 'content_cut',
+        ),
+        ServiceCategory(
+          id: 'plumber',
+          name: 'Plumber',
+          description: 'Leakage, fitting, motor repair',
+          iconName: 'plumbing',
+        ),
+        ServiceCategory(
+          id: 'electrician',
+          name: 'Electrician',
+          description: 'Wiring, fans, UPS, faults',
+          iconName: 'electrical_services',
+        ),
+        ServiceCategory(
+          id: 'carpenter',
+          name: 'Carpenter',
+          description: 'Doors, furniture repair',
+          iconName: 'carpenter',
+        ),
+        ServiceCategory(
+          id: 'painter',
+          name: 'Painter',
+          description: 'Room and house painting',
+          iconName: 'format_paint',
+        ),
+        ServiceCategory(
+          id: 'ac_technician',
+          name: 'AC Technician',
+          description: 'AC service, gas, repair',
+          iconName: 'ac_unit',
+        ),
+        ServiceCategory(
+          id: 'cleaner',
+          name: 'Home Cleaning',
+          description: 'Deep cleaning, sofa, kitchen',
+          iconName: 'cleaning_services',
+        ),
+        ServiceCategory(
+          id: 'tutor',
+          name: 'Tutor',
+          description: 'Home tuition, all classes',
+          iconName: 'school',
+        ),
+      ];
 
   static List<ProviderProfile> providers() {
     final now = DateTime.now();
@@ -183,8 +183,7 @@ class DemoData {
         area: 'Nawanshehr',
         lat: 34.1180,
         lng: 73.2380,
-        description:
-            'Leakage, bathroom fitting, water motor and tank work. '
+        description: 'Leakage, bathroom fitting, water motor and tank work. '
             'Same-day service.',
         experience: 12,
         prices: const [
@@ -254,50 +253,39 @@ class DemoData {
   }
 
   static List<Review> reviews() => [
-    Review(
-      id: 'demo-review-1',
-      bookingId: 'demo-booking-old-1',
-      userId: 'demo-user-9',
-      providerId: 'demo-barber-1',
-      userName: 'Ali',
-      rating: 5,
-      comment: 'Very good work, reached on time. Highly recommended.',
-      createdAt: DateTime.now().subtract(const Duration(days: 2)),
-    ),
-    Review(
-      id: 'demo-review-2',
-      bookingId: 'demo-booking-old-2',
-      userId: 'demo-user-8',
-      providerId: 'demo-barber-1',
-      userName: 'Hassan',
-      rating: 4.5,
-      comment: 'Neat haircut at home, price was fair.',
-      createdAt: DateTime.now().subtract(const Duration(days: 6)),
-    ),
-  ];
+        Review(
+          id: 'demo-review-1',
+          bookingId: 'demo-booking-old-0',
+          userId: 'demo-user-9',
+          providerId: 'demo-barber-1',
+          userName: 'Ali',
+          rating: 5,
+          comment: 'Very good work, reached on time. Highly recommended.',
+          createdAt: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+        Review(
+          id: 'demo-review-2',
+          bookingId: 'demo-booking-old-2',
+          userId: 'demo-user-8',
+          providerId: 'demo-barber-1',
+          userName: 'Hassan',
+          rating: 4.5,
+          comment: 'Neat haircut at home, price was fair.',
+          createdAt: DateTime.now().subtract(const Duration(days: 6)),
+        ),
+      ];
 
   static List<Complaint> complaints() => [
-    Complaint(
-      id: 'demo-complaint-1',
-      userId: 'demo-user-7',
-      providerId: 'demo-plumber-1',
-      bookingId: 'demo-booking-old-3',
-      userName: 'Sara',
-      providerName: 'Muhammad Asif',
-      reason: 'Reached late',
-      description: 'Provider reached 40 minutes late without informing.',
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-    ),
-  ];
-
-  /// Monthly revenue for the provider chart (demo).
-  /// In real use this is calculated from completed bookings.
-  static const List<({String month, int revenue})> monthlyRevenue = [
-    (month: 'Jul', revenue: 42000),
-    (month: 'Aug', revenue: 51000),
-    (month: 'Sep', revenue: 47500),
-    (month: 'Oct', revenue: 63000),
-    (month: 'Nov', revenue: 58500),
-    (month: 'Dec', revenue: 72000),
-  ];
+        Complaint(
+          id: 'demo-complaint-1',
+          userId: 'demo-user-7',
+          providerId: 'demo-plumber-1',
+          bookingId: 'demo-booking-old-3',
+          userName: 'Sara',
+          providerName: 'Muhammad Asif',
+          reason: 'Reached late',
+          description: 'Provider reached 40 minutes late without informing.',
+          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+      ];
 }

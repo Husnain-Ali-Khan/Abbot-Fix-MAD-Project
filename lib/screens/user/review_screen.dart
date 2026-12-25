@@ -25,6 +25,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final state = context.read<AppState>();
     final booking = state.bookingById(widget.bookingId);
     if (booking == null) return;
+    if (state.hasReviewForBooking(booking.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This booking is already reviewed.')),
+      );
+      return;
+    }
     state.addReview(
       Review(
         id: 'review-${DateTime.now().millisecondsSinceEpoch}',

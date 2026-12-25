@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../services/app_state.dart';
 import '../../services/location_service.dart';
 import '../../widgets/map_placeholder.dart';
 import '../user/chat_screen.dart';
@@ -11,16 +13,18 @@ import '../user/chat_screen.dart';
 /// Amount entry is compulsory: it feeds the revenue record and
 /// monthly sales chart.
 class ActiveJobScreen extends StatefulWidget {
-  const ActiveJobScreen({super.key, required this.etaMinutes});
+  const ActiveJobScreen({super.key, required this.bookingId});
 
-  final int etaMinutes;
+  /// The accepted booking. Every step here (journey, arrived,
+  /// completed + amount) updates that booking for the customer,
+  /// provider earnings and admin revenue.
+  final String bookingId;
 
   @override
   State<ActiveJobScreen> createState() => _ActiveJobScreenState();
 }
 
 class _ActiveJobScreenState extends State<ActiveJobScreen> {
-  BookingStatus _status = BookingStatus.accepted;
   final _amountController = TextEditingController();
   String? _error;
 
@@ -30,6 +34,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       setState(() => _error = 'Enter the amount received to complete.');
       return;
     }
+    context.read<AppState>().completeBooking(widget.bookingId, amount);
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -54,19 +59,25 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final booking = state.bookingById(widget.bookingId);
+    if (booking == null) {
+      return const Scaffold(body: Center(child: Text('Booking not found')));
+    }
+    final status = booking.status;
     return Scaffold(
       appBar: AppBar(title: const Text('Active Job')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           MapPlaceholder(
-            centerLat: AppConstants.abbottabadLat,
-            centerLng: AppConstants.abbottabadLng,
-            providerLat: _status == BookingStatus.onTheWay
-                ? AppConstants.abbottabadLat - 0.01
+            centerLat: booking.userLat,
+            centerLng: booking.userLng,
+            providerLat: status == BookingStatus.onTheWay
+                ? booking.userLat - 0.01
                 : null,
-            providerLng: _status == BookingStatus.onTheWay
-                ? AppConstants.abbottabadLng - 0.01
+            providerLng: status == BookingStatus.onTheWay
+                ? booking.userLng - 0.01
                 : null,
             height: 260,
             label: 'Customer location',
@@ -86,25 +97,27 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Ali Khan',
-                              style: TextStyle(
+                            Text(
+                              booking.userName,
+                              style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
-                              'Mandian, Abbottabad - ETA '
-                              '${widget.etaMinutes} min',
+                              '${booking.address} - ETA '
+                              '${booking.estimatedArrivalMinutes ?? 20} min',
                             ),
                           ],
                         ),
                       ),
-                      Chip(label: Text(_status.label)),
+                      Chip(label: Text(status.label)),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  const Text('Work: Beard + haircut at home'),
+                  Text(
+                    'Work: ${booking.problem.isEmpty ? 'Service at home' : booking.problem}',
+                  ),
                   const SizedBox(height: 14),
                   Row(
                     children: [
@@ -114,10 +127,10 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                           label: const Text('Directions'),
                           onPressed: () =>
                               LocationService.instance.openDirections(
-                                AppConstants.abbottabadLat,
-                                AppConstants.abbottabadLng,
-                                label: 'Customer',
-                              ),
+                            booking.userLat,
+                            booking.userLng,
+                            label: 'Customer',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -126,7 +139,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                           icon: const Icon(Icons.call),
                           label: const Text('Call'),
                           onPressed: () => LocationService.instance.callNumber(
-                            '+923001234567',
+                            booking.userPhone,
                           ),
                         ),
                       ),
@@ -137,8 +150,10 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                           label: const Text('Chat'),
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  const ChatScreen(title: 'Ali Khan'),
+                              builder: (_) => ChatScreen(
+                                title: booking.userName,
+                                bookingId: booking.id,
+                              ),
                             ),
                           ),
                         ),
@@ -150,13 +165,13 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          if (_status == BookingStatus.accepted)
+          if (status == BookingStatus.accepted)
             ElevatedButton.icon(
               icon: const Icon(Icons.directions_bike),
               label: const Text('Start Journey (share live location)'),
-              onPressed: () => setState(() => _status = BookingStatus.onTheWay),
+              onPressed: () => state.startJourney(booking.id),
             ),
-          if (_status == BookingStatus.onTheWay) ...[
+          if (status == BookingStatus.onTheWay) ...[
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -180,10 +195,10 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             ElevatedButton.icon(
               icon: const Icon(Icons.location_on),
               label: const Text('I Have Arrived'),
-              onPressed: () => setState(() => _status = BookingStatus.arrived),
+              onPressed: () => state.markArrived(booking.id),
             ),
           ],
-          if (_status == BookingStatus.arrived) ...[
+          if (status == BookingStatus.arrived) ...[
             TextField(
               controller: _amountController,
               keyboardType: TextInputType.number,

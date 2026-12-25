@@ -38,10 +38,7 @@ class FirestoreService {
   }
 
   Stream<List<AppUser>> watchUsers() {
-    return _db
-        .collection('users')
-        .snapshots()
-        .map(
+    return _db.collection('users').snapshots().map(
           (snap) =>
               snap.docs.map((d) => AppUser.fromMap(d.id, d.data())).toList(),
         );
@@ -57,10 +54,10 @@ class FirestoreService {
     Query<Map<String, dynamic>> query = _db.collection('services');
     if (activeOnly) query = query.where('isActive', isEqualTo: true);
     return query.snapshots().map(
-      (snap) => snap.docs
-          .map((d) => ServiceCategory.fromMap(d.id, d.data()))
-          .toList(),
-    );
+          (snap) => snap.docs
+              .map((d) => ServiceCategory.fromMap(d.id, d.data()))
+              .toList(),
+        );
   }
 
   Future<void> saveService(ServiceCategory service) async {
@@ -89,14 +86,18 @@ class FirestoreService {
   }
 
   Stream<List<ProviderProfile>> watchAllProviders() {
-    return _db
-        .collection('providers')
-        .snapshots()
-        .map(
+    return _db.collection('providers').snapshots().map(
           (snap) => snap.docs
               .map((d) => ProviderProfile.fromMap(d.id, d.data()))
               .toList(),
         );
+  }
+
+  Future<ProviderProfile?> getProvider(String uid) async {
+    if (!FirebaseBootstrap.isReady) return null;
+    final doc = await _db.collection('providers').doc(uid).get();
+    if (!doc.exists) return null;
+    return ProviderProfile.fromMap(uid, doc.data()!);
   }
 
   Future<void> saveProvider(ProviderProfile provider) async {
@@ -124,9 +125,8 @@ class FirestoreService {
     if (!FirebaseBootstrap.isReady) return;
     await _db.collection('providers').doc(uid).update({
       'availabilityOn': on,
-      'availableUntil': on
-          ? DateTime.now().add(const Duration(hours: 4))
-          : null,
+      'availableUntil':
+          on ? DateTime.now().add(const Duration(hours: 4)) : null,
       'lastSeen': FieldValue.serverTimestamp(),
     });
   }

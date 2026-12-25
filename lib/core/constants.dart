@@ -33,6 +33,16 @@ class AppConstants {
   /// as the demo user location until real GPS is available.
   static const double abbottabadLat = 34.1558;
   static const double abbottabadLng = 73.2194;
+
+  /// Phone numbers (in +92 format, e.g. '+923001234567') that are
+  /// routed to the Admin panel after OTP login, even before a
+  /// Firestore user document exists.
+  ///
+  /// This list is EMPTY by default and contains no secret: add the
+  /// owner's own admin number here, or (preferred for live use) set
+  /// `users/{uid}.role` to 'admin' in the Firestore console after the
+  /// admin's first OTP login. The app checks both. See FIXES-v3.md.
+  static const List<String> adminPhones = <String>[];
 }
 
 /// The three roles in the one role-based app.
@@ -42,9 +52,9 @@ extension UserRoleX on UserRole {
   String get value => name; // stored in Firestore as "user"/"provider"/"admin"
 
   static UserRole fromValue(String? v) => UserRole.values.firstWhere(
-    (r) => r.name == v,
-    orElse: () => UserRole.user,
-  );
+        (r) => r.name == v,
+        orElse: () => UserRole.user,
+      );
 }
 
 /// Combined badge shown to customers.
@@ -54,10 +64,10 @@ enum ProviderBadge { available, busy, offline }
 
 extension ProviderBadgeX on ProviderBadge {
   String get label => switch (this) {
-    ProviderBadge.available => 'Available Now',
-    ProviderBadge.busy => 'Busy',
-    ProviderBadge.offline => 'Offline',
-  };
+        ProviderBadge.available => 'Available Now',
+        ProviderBadge.busy => 'Busy',
+        ProviderBadge.offline => 'Offline',
+      };
 }
 
 /// Booking lifecycle:
@@ -78,18 +88,18 @@ extension BookingStatusX on BookingStatus {
   String get value => name;
 
   String get label => switch (this) {
-    BookingStatus.pending => 'Waiting for provider',
-    BookingStatus.accepted => 'Accepted',
-    BookingStatus.onTheWay => 'On the way',
-    BookingStatus.arrived => 'Arrived',
-    BookingStatus.completed => 'Completed',
-    BookingStatus.rejected => 'Rejected',
-    BookingStatus.expired => 'No response (expired)',
-    BookingStatus.cancelled => 'Cancelled',
-  };
+        BookingStatus.pending => 'Waiting for provider',
+        BookingStatus.accepted => 'Accepted',
+        BookingStatus.onTheWay => 'On the way',
+        BookingStatus.arrived => 'Arrived',
+        BookingStatus.completed => 'Completed',
+        BookingStatus.rejected => 'Rejected',
+        BookingStatus.expired => 'No response (expired)',
+        BookingStatus.cancelled => 'Cancelled',
+      };
 
   static BookingStatus fromValue(String? v) => BookingStatus.values.firstWhere(
-    (s) => s.name == v,
-    orElse: () => BookingStatus.pending,
-  );
+        (s) => s.name == v,
+        orElse: () => BookingStatus.pending,
+      );
 }

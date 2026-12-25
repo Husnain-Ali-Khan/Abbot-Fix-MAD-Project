@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants.dart';
 import '../../services/app_state.dart';
 import '../../services/auth_service.dart';
+import '../../services/firestore_service.dart';
+import '../../widgets/session_menu.dart';
 import 'name_role_screen.dart';
 
 /// 6-digit OTP entry. In demo mode the code is 123456.
@@ -29,7 +32,59 @@ class _OtpScreenState extends State<OtpScreen> {
     }
   }
 
-  void _goNext() {
+  /// After OTP: a returning user (Firestore document exists) goes
+  /// straight to their role home — including Admin, whose role is
+  /// read from users/{uid}.role. An allowlisted admin phone also
+  /// routes to Admin. Only a brand-new user sees name + role.
+  Future<void> _goNext() async {
+    final state = context.read<AppState>();
+    if (!state.isDemoMode) {
+      final authUser = AuthService.instance.currentUser;
+      if (authUser != null) {
+        try {
+          final doc = await FirestoreService.instance.getUser(authUser.uid);
+          if (doc != null) {
+            state.setSession(
+              name: doc.name,
+              phoneNumber: doc.phone,
+              userRole: doc.role,
+              uid: doc.uid,
+              providerId: doc.role == UserRole.provider ? doc.uid : null,
+            );
+            if (doc.role == UserRole.provider) {
+              final profile =
+                  await FirestoreService.instance.getProvider(doc.uid);
+              if (profile != null) {
+                state.upsertProvider(profile, makeMine: true);
+              }
+            }
+            if (!mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => homeForRole(state)),
+              (route) => false,
+            );
+            return;
+          }
+        } catch (_) {
+          // Fall through to name + role; the document is created there.
+        }
+      }
+      if (AuthService.instance.isAdminPhone(widget.phone)) {
+        state.setSession(
+          name: 'Admin',
+          phoneNumber: widget.phone,
+          userRole: UserRole.admin,
+          uid: authUser?.uid,
+        );
+        if (!mounted) return;
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => homeForRole(state)),
+          (route) => false,
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => NameRoleScreen(phone: widget.phone)),
     );
@@ -43,7 +98,7 @@ class _OtpScreenState extends State<OtpScreen> {
     try {
       await AuthService.instance.verifyOtp(_codeController.text);
       if (!mounted) return;
-      _goNext();
+      await _goNext();
     } catch (e) {
       if (!mounted) return;
       setState(() {

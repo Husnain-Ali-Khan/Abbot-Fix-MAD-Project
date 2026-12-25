@@ -15,7 +15,11 @@ import 'active_job_screen.dart';
 /// Before accepting, the provider sees service, area, distance and
 /// visiting charges - NOT the customer's exact house pin or phone.
 class IncomingRequestScreen extends StatefulWidget {
-  const IncomingRequestScreen({super.key});
+  const IncomingRequestScreen({super.key, required this.bookingId});
+
+  /// The real customer booking this screen answers. Accept/reject
+  /// here updates that booking, so the customer sees the result.
+  final String bookingId;
 
   @override
   State<IncomingRequestScreen> createState() => _IncomingRequestScreenState();
@@ -23,37 +27,38 @@ class IncomingRequestScreen extends StatefulWidget {
 
 class _IncomingRequestScreenState extends State<IncomingRequestScreen> {
   Timer? _timer;
-  Duration _remaining = AppConstants.requestWindow;
   int _etaMinutes = 20;
   bool _answered = false;
-
-  // Demo request details. Real flow reads these from the booking doc.
-  static const double _distanceKm = 2.3;
-  static const String _area = 'Mandian';
-  static const String _problem = 'Beard + haircut at home';
+  late final AppState _appState;
 
   @override
   void initState() {
     super.initState();
+    _appState = context.read<AppState>();
+    final booking = _appState.bookingById(widget.bookingId);
     // Insistent alert: loud notification with sound every 2 seconds
     // until the provider accepts, rejects, or the window times out.
     // (True phone-call-style ringing is not available from Flutter
     // alone — see NotificationService.)
     NotificationService.instance.startRepeatingRequestAlert(
-      bookingId: 'demo-incoming',
-      serviceName: 'Barber',
-      area: _area,
-      visitingCharges: visitingCharges(_distanceKm),
+      bookingId: widget.bookingId,
+      serviceName: booking == null
+          ? 'Service'
+          : (_appState.serviceById(booking.serviceId)?.name ??
+              booking.serviceId),
+      area: 'Abbottabad',
+      visitingCharges: booking?.visitingCharges ?? 0,
     );
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _answered) return;
-      setState(() {
-        _remaining -= const Duration(seconds: 1);
-        if (_remaining <= Duration.zero) {
-          _remaining = Duration.zero;
-          _expire();
-        }
-      });
+      final current = _appState.bookingById(widget.bookingId);
+      if (current != null &&
+          current.status == BookingStatus.pending &&
+          current.isExpired) {
+        _expire();
+        return;
+      }
+      setState(() {});
     });
   }
 
@@ -70,17 +75,19 @@ class _IncomingRequestScreenState extends State<IncomingRequestScreen> {
 
   Future<void> _accept() async {
     _answered = true;
+    _appState.acceptBooking(widget.bookingId, _etaMinutes);
     await NotificationService.instance.cancelRequestAlerts();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => ActiveJobScreen(etaMinutes: _etaMinutes),
+        builder: (_) => ActiveJobScreen(bookingId: widget.bookingId),
       ),
     );
   }
 
   Future<void> _reject() async {
     _answered = true;
+    _appState.rejectBooking(widget.bookingId);
     await NotificationService.instance.cancelRequestAlerts();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -91,6 +98,7 @@ class _IncomingRequestScreenState extends State<IncomingRequestScreen> {
   void _expire() {
     if (_answered) return;
     _answered = true;
+    _appState.expireRequest(widget.bookingId);
     NotificationService.instance.cancelRequestAlerts();
     showDialog<void>(
       context: context,
@@ -117,7 +125,12 @@ class _IncomingRequestScreenState extends State<IncomingRequestScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final charges = visitingCharges(_distanceKm);
+    final booking = state.bookingById(widget.bookingId);
+    if (booking == null) {
+      return const Scaffold(body: Center(child: Text('Booking not found')));
+    }
+    final charges = booking.visitingCharges;
+    final remaining = booking.timeLeftToRespond;
 
     return Scaffold(
       backgroundColor: const Color(0xFF095C43),
@@ -143,7 +156,7 @@ class _IncomingRequestScreenState extends State<IncomingRequestScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                formatCountdown(_remaining),
+                formatCountdown(remaining),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 44,
@@ -164,26 +177,30 @@ class _IncomingRequestScreenState extends State<IncomingRequestScreen> {
                       _Row(
                         icon: Icons.content_cut,
                         label: 'Service',
-                        value:
-                            state
-                                .serviceById(state.myProviderProfile.serviceId)
-                                ?.name ??
-                            'Barber',
+                        value: state.serviceById(booking.serviceId)?.name ??
+                            booking.serviceId,
                       ),
-                      const _Row(
+                      _Row(
+                        icon: Icons.person,
+                        label: 'Customer',
+                        value: booking.userName,
+                      ),
+                      _Row(
                         icon: Icons.description,
                         label: 'Work',
-                        value: _problem,
+                        value: booking.problem.isEmpty
+                            ? 'Service at home'
+                            : booking.problem,
                       ),
                       const _Row(
                         icon: Icons.location_on,
                         label: 'Area',
-                        value: '$_area, Abbottabad',
+                        value: 'Abbottabad',
                       ),
                       _Row(
                         icon: Icons.route,
                         label: 'Distance',
-                        value: formatDistance(_distanceKm),
+                        value: formatDistance(booking.distanceKm),
                       ),
                       _Row(
                         icon: Icons.payments,

@@ -8,6 +8,7 @@ import '../../models/complaint.dart';
 import '../../services/app_state.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/loading_overlay.dart';
+import 'review_screen.dart';
 import 'tracking_screen.dart';
 
 /// Customer booking history with status and complaint option.
@@ -17,7 +18,8 @@ class MyBookingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final bookings = state.bookings;
+    // Only the signed-in customer's bookings — never other users'.
+    final bookings = state.myBookings;
     final dateFormat = DateFormat('d MMM yyyy, h:mm a');
 
     return Scaffold(
@@ -35,7 +37,7 @@ class MyBookingsScreen extends StatelessWidget {
                       final booking = bookings[index];
                       final service =
                           state.serviceById(booking.serviceId)?.name ??
-                          booking.serviceId;
+                              booking.serviceId;
                       return Card(
                         margin: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -72,7 +74,9 @@ class MyBookingsScreen extends StatelessWidget {
                                 style: TextStyle(color: Colors.grey.shade700),
                               ),
                               const SizedBox(height: 8),
-                              Row(
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 6,
                                 children: [
                                   Text(
                                     'Visit ${formatRupees(booking.visitingCharges)}',
@@ -86,7 +90,6 @@ class MyBookingsScreen extends StatelessWidget {
                                       ),
                                     ),
                                   ],
-                                  const Spacer(),
                                   if (booking.status ==
                                           BookingStatus.accepted ||
                                       booking.status ==
@@ -105,6 +108,25 @@ class MyBookingsScreen extends StatelessWidget {
                                         ),
                                         label: 'Opening live tracking...',
                                       ),
+                                    ),
+                                  if (booking.status ==
+                                          BookingStatus.completed &&
+                                      !state.hasReviewForBooking(booking.id))
+                                    TextButton.icon(
+                                      icon: const Icon(Icons.star, size: 17),
+                                      label: const Text('Review'),
+                                      onPressed: () => pushWithLoading(
+                                        context,
+                                        ReviewScreen(bookingId: booking.id),
+                                        label: 'Opening review...',
+                                      ),
+                                    ),
+                                  if (booking.status ==
+                                          BookingStatus.completed &&
+                                      state.hasReviewForBooking(booking.id))
+                                    const Chip(
+                                      label: Text('Reviewed'),
+                                      visualDensity: VisualDensity.compact,
                                     ),
                                   if (booking.status == BookingStatus.completed)
                                     TextButton.icon(
@@ -151,22 +173,20 @@ class MyBookingsScreen extends StatelessWidget {
               final state = context.read<AppState>();
               final booking = state.bookingById(bookingId);
               if (booking != null) {
-                state.complaints = [
+                state.addComplaint(
                   Complaint(
                     id: 'complaint-${DateTime.now().millisecondsSinceEpoch}',
                     userId: booking.userId,
                     providerId: booking.providerId,
                     bookingId: booking.id,
-                    userName: state.userName.isEmpty
-                        ? 'Customer'
-                        : state.userName,
+                    userName:
+                        state.userName.isEmpty ? 'Customer' : state.userName,
                     providerName: booking.providerName,
                     reason: 'Customer complaint',
                     description: controller.text.trim(),
                     createdAt: DateTime.now(),
                   ),
-                  ...state.complaints,
-                ];
+                );
               }
               Navigator.of(dialogContext).pop();
               ScaffoldMessenger.of(context).showSnackBar(

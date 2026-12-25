@@ -9,6 +9,7 @@ import '../../services/app_state.dart';
 import '../../services/location_service.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/loading_overlay.dart';
+import '../../widgets/session_menu.dart';
 import 'my_bookings_screen.dart';
 import 'search_results_screen.dart';
 
@@ -55,11 +56,11 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
         content: Text(
           !enabled
               ? 'Location is off, so AbbotFix cannot sort providers '
-                    'by distance. Please turn location on for the '
-                    'nearest results.'
+                  'by distance. Please turn location on for the '
+                  'nearest results.'
               : 'Location permission is needed to sort providers by '
-                    'distance. Please allow location for the nearest '
-                    'results.',
+                  'distance. Please allow location for the nearest '
+                  'results.',
         ),
         actions: [
           TextButton(
@@ -104,9 +105,9 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     setState(() => _locating = false);
     if (position != null) {
       context.read<AppState>().setUserLocation(
-        position.latitude,
-        position.longitude,
-      );
+            position.latitude,
+            position.longitude,
+          );
     }
     await pushWithLoading(
       context,
@@ -123,7 +124,9 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     final matches = searchServices(q, services);
     if (matches.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No service found for "$query". Try another spelling.')),
+        SnackBar(
+            content:
+                Text('No service found for "$query". Try another spelling.')),
       );
       return;
     }
@@ -144,9 +147,9 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     setState(() => _locating = false);
     if (position != null) {
       context.read<AppState>().setUserLocation(
-        position.latitude,
-        position.longitude,
-      );
+            position.latitude,
+            position.longitude,
+          );
     }
     await pushWithLoading(
       context,
@@ -186,6 +189,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               label: 'Opening your bookings...',
             ),
           ),
+          const SessionMenuButton(),
         ],
       ),
       body: Column(

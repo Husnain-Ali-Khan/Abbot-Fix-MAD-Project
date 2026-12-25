@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/provider_profile.dart';
 import '../../services/app_state.dart';
+import '../../services/firestore_service.dart';
 import '../../widgets/common_widgets.dart';
 import 'pending_approval_screen.dart';
 
@@ -57,7 +59,7 @@ class _ProviderRegistrationScreenState
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_serviceId == null) {
       setState(() => _error = 'Please select your service category.');
       return;
@@ -70,9 +72,48 @@ class _ProviderRegistrationScreenState
       setState(() => _error = 'Please pin your shop location on the map.');
       return;
     }
-    // Real flow: save ProviderProfile with approvalStatus=pending,
-    // upload CNIC photo to Storage (cnic/ folder, Admin-only rules),
-    // then Admin approves from the admin panel.
+    // Save everything the provider typed. The profile is stored
+    // with approvalStatus=pending, so it appears in the Admin
+    // approval queue, and it becomes this session's own profile
+    // (dashboard shows THIS provider, not the demo barber).
+    final state = context.read<AppState>();
+    final profile = ProviderProfile(
+      uid: state.userId.isEmpty
+          ? 'provider-${DateTime.now().millisecondsSinceEpoch}'
+          : state.userId,
+      name: state.userName.isEmpty ? 'Provider' : state.userName,
+      phone: state.phone,
+      serviceId: _serviceId!,
+      description: _descriptionController.text.trim(),
+      experienceYears: int.tryParse(_experienceController.text.trim()) ?? 0,
+      priceList: [
+        for (final item in _priceList)
+          PriceItem(name: item.name, price: item.price),
+      ],
+      cnic: _cnicController.text.trim(),
+      cnicPhotoUrl: _cnicPhotoName,
+      shopName: _hasShop ? _shopNameController.text.trim() : null,
+      shopAddress: _hasShop ? _shopAddressController.text.trim() : null,
+      shopLat: _hasShop && _shopPinned ? state.userLat : null,
+      shopLng: _hasShop && _shopPinned ? state.userLng : null,
+      area: _hasShop && _shopAddressController.text.trim().isNotEmpty
+          ? _shopAddressController.text.trim()
+          : 'Abbottabad',
+      approvalStatus: ApprovalStatus.pending,
+      availabilityOn: false,
+      lastSeen: DateTime.now(),
+      currentLat: state.userLat,
+      currentLng: state.userLng,
+    );
+    final saved = state.registerProvider(profile);
+    // Live mode: also write to Firestore so Admin sees it there.
+    // CNIC photo upload to Storage (cnic/, Admin-only) still needs
+    // the owner's Firebase project; failure must not lose the
+    // locally saved profile.
+    try {
+      await FirestoreService.instance.saveProvider(saved);
+    } catch (_) {}
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const PendingApprovalScreen()),
     );

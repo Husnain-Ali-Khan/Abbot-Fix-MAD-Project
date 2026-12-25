@@ -5,10 +5,9 @@ import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../services/app_state.dart';
 import '../../services/auth_service.dart';
+import '../../services/firestore_service.dart';
 import '../../widgets/loading_overlay.dart';
-import '../admin/admin_dashboard_screen.dart';
-import '../provider/provider_dashboard_screen.dart';
-import '../user/user_home_screen.dart';
+import '../../widgets/session_menu.dart';
 import 'phone_login_screen.dart';
 
 /// First screen. Checks the saved session:
@@ -50,18 +49,50 @@ class _SplashScreenState extends State<SplashScreen>
     await Future<void>.delayed(const Duration(milliseconds: 700));
     if (!mounted) return;
     setState(() => _status = 'Checking your login...');
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
     final state = context.read<AppState>();
-    final loggedIn =
-        AuthService.instance.isLoggedIn && state.userName.isNotEmpty;
-    final Widget next = !loggedIn
-        ? const PhoneLoginScreen()
-        : switch (state.role) {
-            UserRole.user => const UserHomeScreen(),
-            UserRole.provider => const ProviderDashboardScreen(),
-            UserRole.admin => const AdminDashboardScreen(),
-          };
+    await state.restore();
+    if (!mounted) return;
+
+    Widget next = const PhoneLoginScreen();
+    if (state.isDemoMode) {
+      // Saved demo session: straight to the role home, no OTP again.
+      if (state.isLoggedIn) next = homeForRole(state);
+    } else {
+      // Live Firebase: Firebase Auth keeps the session on the phone.
+      // The role (including admin) comes from the Firestore user
+      // document, so an admin whose role was set in the console
+      // lands in the Admin Panel without any demo shortcut.
+      final authUser = AuthService.instance.currentUser;
+      if (authUser != null) {
+        try {
+          final doc = await FirestoreService.instance.getUser(authUser.uid);
+          if (doc != null) {
+            state.setSession(
+              name: doc.name,
+              phoneNumber: doc.phone,
+              userRole: doc.role,
+              uid: doc.uid,
+              providerId: doc.role == UserRole.provider ? doc.uid : null,
+            );
+            if (doc.role == UserRole.provider) {
+              final profile =
+                  await FirestoreService.instance.getProvider(doc.uid);
+              if (profile != null) {
+                state.upsertProvider(profile, makeMine: true);
+              }
+            }
+            next = homeForRole(state);
+          } else if (state.isLoggedIn && state.userId == authUser.uid) {
+            next = homeForRole(state);
+          }
+        } catch (_) {
+          if (state.isLoggedIn && state.userId == authUser.uid) {
+            next = homeForRole(state);
+          }
+        }
+      }
+    }
+    if (!mounted) return;
     Navigator.of(context)
         .pushReplacement(MaterialPageRoute(builder: (_) => next));
   }

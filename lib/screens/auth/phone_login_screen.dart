@@ -76,6 +76,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
       },
       phoneNumber: '+923001234567',
       userRole: role,
+      uid: switch (role) {
+        UserRole.user => 'demo-user',
+        UserRole.provider => 'demo-barber-1',
+        UserRole.admin => 'demo-admin',
+      },
+      providerId: role == UserRole.provider ? 'demo-barber-1' : null,
     );
     final Widget next = switch (role) {
       UserRole.user => const UserHomeScreen(),
@@ -139,6 +145,14 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                         ),
                       )
                     : const Text('Send OTP Code'),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Admin? Login with your admin mobile number. '
+                'After OTP the app checks your role and opens the '
+                'Admin Panel.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.black54, fontSize: 12),
               ),
               if (isDemo) ...[
                 const SizedBox(height: 28),

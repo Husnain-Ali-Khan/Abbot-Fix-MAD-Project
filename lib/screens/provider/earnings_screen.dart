@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/utils.dart';
 import '../../services/app_state.dart';
-import '../../services/demo_data.dart';
 import '../../widgets/common_widgets.dart';
 
 /// Provider earnings: total revenue, monthly sales bar chart,
@@ -16,11 +15,15 @@ class EarningsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final monthly = DemoData.monthlyRevenue;
-    final totalRevenue = monthly.fold<int>(0, (sum, m) => sum + m.revenue);
-    final maxRevenue = monthly
-        .map((m) => m.revenue)
-        .reduce((a, b) => a > b ? a : b);
+    final me = state.myProviderProfile;
+    // Calculated from amountPaid on THIS provider's completed
+    // bookings — completing a job updates this screen immediately.
+    final monthly = state.monthlyRevenue(providerId: me.uid);
+    final totalRevenue = state.providerEarnings(me.uid);
+    final maxRevenue = monthly.fold<int>(
+      0,
+      (max, m) => m.revenue > max ? m.revenue : max,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Earnings')),
@@ -37,7 +40,7 @@ class EarningsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Total revenue (last 6 months)',
+                      'Total revenue (completed jobs)',
                       style: TextStyle(color: Colors.white70),
                     ),
                     const SizedBox(height: 6),
@@ -51,7 +54,7 @@ class EarningsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${state.myProviderProfile.totalJobs} jobs completed',
+                      '${state.completedBookings(providerId: me.uid).length} completed bookings in app record',
                       style: const TextStyle(color: Colors.white70),
                     ),
                   ],
@@ -69,7 +72,7 @@ class EarningsScreen extends StatelessWidget {
                   height: 240,
                   child: BarChart(
                     BarChartData(
-                      maxY: maxRevenue * 1.2,
+                      maxY: maxRevenue == 0 ? 100 : maxRevenue * 1.2,
                       gridData: const FlGridData(show: false),
                       borderData: FlBorderData(show: false),
                       titlesData: FlTitlesData(

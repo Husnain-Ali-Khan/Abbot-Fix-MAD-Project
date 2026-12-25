@@ -38,7 +38,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
       if (!mounted) return;
       final state = context.read<AppState>();
       final booking = state.bookingById(widget.bookingId);
-      if (booking == null) return;
+      if (booking == null ||
+          (booking.status != BookingStatus.accepted &&
+              booking.status != BookingStatus.onTheWay)) {
+        return;
+      }
       final provider = state.providers.firstWhere(
         (p) => p.uid == booking.providerId,
         orElse: () => state.providers.first,
@@ -75,13 +79,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final state = context.read<AppState>();
     final booking = state.bookingById(widget.bookingId);
     if (booking == null) return;
-    state.updateBooking(
-      booking.copyWith(
-        status: BookingStatus.completed,
-        amountPaid: 1500,
-        completedAt: DateTime.now(),
-      ),
-    );
+    state.completeBooking(booking.id, 1500);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => ReviewScreen(bookingId: widget.bookingId),
@@ -106,21 +104,21 @@ class _TrackingScreenState extends State<TrackingScreen> {
     // provider phone; in demo it is simulated by the timer above.
     final startLat = provider.effectiveLat ?? booking.userLat;
     final startLng = provider.effectiveLng ?? booking.userLng;
-    final markerLat =
-        booking.providerLat ??
+    final markerLat = booking.providerLat ??
         (startLat + (booking.userLat - startLat) * _progress);
-    final markerLng =
-        booking.providerLng ??
+    final markerLng = booking.providerLng ??
         (startLng + (booking.userLng - startLng) * _progress);
     final remainingKm = booking.distanceKm * (1 - _progress);
-    final arrived = booking.status == BookingStatus.arrived || _progress >= 1;
+    final arrived = booking.status == BookingStatus.arrived ||
+        booking.status == BookingStatus.completed ||
+        _progress >= 1;
     // Live status the customer asked for: still at shop / on the way
     // / arrived — plus an ETA that counts down as he gets closer.
     final journeyStatus = arrived
         ? 'Arrived — provider is at your location'
         : _progress < 0.15
-        ? 'Still at shop — getting ready to leave'
-        : 'On the way to you';
+            ? 'Still at shop — getting ready to leave'
+            : 'On the way to you';
     final etaMinutes = booking.estimatedArrivalMinutes ?? 20;
     final etaRemaining = arrived
         ? 0
@@ -167,9 +165,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ),
                       Chip(
                         label: Text(
-                          arrived
-                              ? 'Arrived'
-                              : 'ETA $etaRemaining min',
+                          arrived ? 'Arrived' : 'ETA $etaRemaining min',
                         ),
                       ),
                     ],
@@ -192,7 +188,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     arrived
                         ? 'Provider has reached your location.'
                         : '${formatDistance(remainingKm)} remaining - '
-                              'visiting charges ${formatRupees(booking.visitingCharges)}',
+                            'visiting charges ${formatRupees(booking.visitingCharges)}',
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -214,8 +210,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
                           label: const Text('Chat'),
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  ChatScreen(title: booking.providerName),
+                              builder: (_) => ChatScreen(
+                                title: booking.providerName,
+                                bookingId: booking.id,
+                              ),
                             ),
                           ),
                         ),

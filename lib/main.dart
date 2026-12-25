@@ -16,9 +16,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await FirebaseBootstrap.init();
   await NotificationService.instance.init();
+  // Restore the saved session + demo data BEFORE the first frame, so
+  // a returning user goes straight to their role home screen and is
+  // not asked for phone + OTP again.
+  final appState = AppState();
+  await appState.restore();
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppState(),
+    ChangeNotifierProvider.value(
+      value: appState,
       child: const AbbotFixApp(),
     ),
   );

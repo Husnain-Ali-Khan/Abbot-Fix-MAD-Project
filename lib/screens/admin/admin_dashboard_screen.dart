@@ -1,10 +1,13 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils.dart';
 import '../../models/complaint.dart';
 import '../../models/provider_profile.dart';
 import '../../services/app_state.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/session_menu.dart';
 import 'admin_bookings_screen.dart';
 import 'complaints_screen.dart';
 import 'provider_approvals_screen.dart';
@@ -24,12 +27,21 @@ class AdminDashboardScreen extends StatelessWidget {
     final approved = state.providers
         .where((p) => p.approvalStatus == ApprovalStatus.approved)
         .length;
-    final openComplaints = state.complaints
-        .where((c) => c.status == ComplaintStatus.open)
-        .length;
+    final openComplaints =
+        state.complaints.where((c) => c.status == ComplaintStatus.open).length;
+
+    // Revenue from amountPaid on completed bookings (all providers).
+    final monthly = state.monthlyRevenue();
+    final maxRevenue = monthly.fold<int>(
+      0,
+      (max, m) => m.revenue > max ? m.revenue : max,
+    );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Admin Panel')),
+      appBar: AppBar(
+        title: const Text('Admin Panel'),
+        actions: const [SessionMenuButton()],
+      ),
       body: ListView(
         children: [
           const DemoModeBanner(),
@@ -69,6 +81,107 @@ class AdminDashboardScreen extends StatelessWidget {
                   icon: Icons.report_problem,
                 ),
               ],
+            ),
+          ),
+          const SectionTitle('Revenue'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(
+              color: const Color(0xFF0E7C5B),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Total revenue (completed jobs, all providers)',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      formatRupees(state.adminTotalRevenue),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${state.completedBookings().length} completed bookings',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 20, 20, 12),
+                child: SizedBox(
+                  height: 220,
+                  child: BarChart(
+                    BarChartData(
+                      maxY: maxRevenue == 0 ? 100 : maxRevenue * 1.2,
+                      gridData: const FlGridData(show: false),
+                      borderData: FlBorderData(show: false),
+                      titlesData: FlTitlesData(
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 44,
+                            getTitlesWidget: (value, meta) => Text(
+                              '${(value / 1000).round()}k',
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                          ),
+                        ),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            getTitlesWidget: (value, meta) {
+                              final index = value.toInt();
+                              if (index < 0 || index >= monthly.length) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  monthly[index].month,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      barGroups: [
+                        for (var i = 0; i < monthly.length; i++)
+                          BarChartGroupData(
+                            x: i,
+                            barRods: [
+                              BarChartRodData(
+                                toY: monthly[i].revenue.toDouble(),
+                                color: const Color(0xFF0E7C5B),
+                                width: 22,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           const SectionTitle('Manage'),

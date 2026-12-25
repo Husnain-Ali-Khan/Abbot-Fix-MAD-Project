@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/utils.dart';
+import '../../models/provider_profile.dart';
 import '../../services/app_state.dart';
-import '../../services/demo_data.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/session_menu.dart';
 import '../../widgets/status_badge.dart';
+import 'active_job_screen.dart';
 import 'earnings_screen.dart';
 import 'incoming_request_screen.dart';
 
@@ -49,13 +51,87 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final me = state.myProviderProfile;
-    final monthRevenue = DemoData.monthlyRevenue.last.revenue;
+    // Real earnings from this provider's completed bookings.
+    final monthRevenue = state.earningsThisMonth(me.uid);
+    final pendingRequest = state.pendingRequestFor(me.uid);
+    final activeJob = state.activeJobFor(me.uid);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Provider Dashboard')),
+      appBar: AppBar(
+        title: const Text('Provider Dashboard'),
+        actions: const [SessionMenuButton()],
+      ),
       body: ListView(
         children: [
           const DemoModeBanner(),
+          if (me.approvalStatus != ApprovalStatus.approved)
+            Container(
+              width: double.infinity,
+              color: const Color(0xFFFEF3C7),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Text(
+                me.approvalStatus == ApprovalStatus.pending
+                    ? 'Your profile is waiting for Admin approval. '
+                        'You will appear in customer search after approval.'
+                    : 'Your profile was rejected by Admin.',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+          if (pendingRequest != null)
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              color: const Color(0xFF0E7C5B),
+              child: ListTile(
+                leading: const Icon(
+                  Icons.notifications_active,
+                  color: Colors.white,
+                ),
+                title: Text(
+                  'New request from ${pendingRequest.userName}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  pendingRequest.problem.isEmpty
+                      ? 'Tap to accept or reject (3 minutes)'
+                      : pendingRequest.problem,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: Colors.white,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        IncomingRequestScreen(bookingId: pendingRequest.id),
+                  ),
+                ),
+              ),
+            ),
+          if (activeJob != null)
+            Card(
+              margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: ListTile(
+                leading: const Icon(
+                  Icons.directions_bike,
+                  color: Color(0xFF0E7C5B),
+                ),
+                title: Text(
+                  'Active job: ${activeJob.userName}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(activeJob.status.label),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ActiveJobScreen(bookingId: activeJob.id),
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -111,12 +187,14 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
               subtitle: Text(
                 me.availabilityOn
                     ? 'Customers can send you requests. '
-                          'Auto-off after 4 hours if you forget.'
+                        'Auto-off after 4 hours if you forget.'
                     : 'Turn on when you are free to take work.',
               ),
               value: me.availabilityOn,
               activeThumbColor: const Color(0xFF16A34A),
-              onChanged: (on) => state.setMyAvailability(on),
+              onChanged: me.approvalStatus == ApprovalStatus.approved
+                  ? (on) => state.setMyAvailability(on)
+                  : null,
             ),
           ),
           Padding(
@@ -176,11 +254,16 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                 ElevatedButton.icon(
                   icon: const Icon(Icons.notifications_active),
                   label: const Text('Demo: Simulate Incoming Request'),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const IncomingRequestScreen(),
-                    ),
-                  ),
+                  onPressed: () {
+                    final booking = state.simulateIncomingRequest();
+                    if (booking == null) return;
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            IncomingRequestScreen(bookingId: booking.id),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(

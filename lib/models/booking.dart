@@ -14,6 +14,7 @@ class Booking {
     required this.serviceId,
     required this.userName,
     required this.providerName,
+    this.userPhone = '',
     required this.address,
     required this.userLat,
     required this.userLng,
@@ -41,6 +42,9 @@ class Booking {
   // bookings still read correctly if a profile name changes later.
   final String userName;
   final String providerName;
+
+  /// Customer phone. Shown to the provider only after he accepts.
+  final String userPhone;
 
   final String address;
 
@@ -92,28 +96,30 @@ class Booking {
   }
 
   Map<String, dynamic> toMap() => {
-    'userId': userId,
-    'providerId': providerId,
-    'serviceId': serviceId,
-    'userName': userName,
-    'providerName': providerName,
-    'address': address,
-    'location': {'lat': userLat, 'lng': userLng},
-    'distanceKm': distanceKm,
-    'visitingCharges': visitingCharges,
-    'problem': problem,
-    'problemPhotoUrl': problemPhotoUrl,
-    'status': status.value,
-    'requestExpiresAt': requestExpiresAt?.toIso8601String(),
-    'estimatedArrivalMinutes': estimatedArrivalMinutes,
-    'providerLocation': (providerLat != null && providerLng != null)
-        ? {'lat': providerLat, 'lng': providerLng}
-        : null,
-    'providerLocationUpdatedAt': providerLocationUpdatedAt?.toIso8601String(),
-    'amountPaid': amountPaid,
-    'createdAt': createdAt?.toIso8601String(),
-    'completedAt': completedAt?.toIso8601String(),
-  };
+        'userId': userId,
+        'providerId': providerId,
+        'serviceId': serviceId,
+        'userName': userName,
+        'providerName': providerName,
+        'userPhone': userPhone,
+        'address': address,
+        'location': {'lat': userLat, 'lng': userLng},
+        'distanceKm': distanceKm,
+        'visitingCharges': visitingCharges,
+        'problem': problem,
+        'problemPhotoUrl': problemPhotoUrl,
+        'status': status.value,
+        'requestExpiresAt': requestExpiresAt?.toIso8601String(),
+        'estimatedArrivalMinutes': estimatedArrivalMinutes,
+        'providerLocation': (providerLat != null && providerLng != null)
+            ? {'lat': providerLat, 'lng': providerLng}
+            : null,
+        'providerLocationUpdatedAt':
+            providerLocationUpdatedAt?.toIso8601String(),
+        'amountPaid': amountPaid,
+        'createdAt': createdAt?.toIso8601String(),
+        'completedAt': completedAt?.toIso8601String(),
+      };
 
   factory Booking.fromMap(String id, Map<String, dynamic> map) {
     final loc = parseLatLng(map['location']);
@@ -125,6 +131,7 @@ class Booking {
       serviceId: map['serviceId'] as String? ?? '',
       userName: map['userName'] as String? ?? '',
       providerName: map['providerName'] as String? ?? '',
+      userPhone: map['userPhone'] as String? ?? '',
       address: map['address'] as String? ?? '',
       userLat: loc?.lat ?? AppConstants.abbottabadLat,
       userLng: loc?.lng ?? AppConstants.abbottabadLng,
@@ -140,9 +147,8 @@ class Booking {
       providerLat: providerLoc?.lat,
       providerLng: providerLoc?.lng,
       providerLocationUpdatedAt: parseDate(map['providerLocationUpdatedAt']),
-      amountPaid: map['amountPaid'] == null
-          ? null
-          : parseInt(map['amountPaid']),
+      amountPaid:
+          map['amountPaid'] == null ? null : parseInt(map['amountPaid']),
       createdAt: parseDate(map['createdAt']),
       completedAt: parseDate(map['completedAt']),
     );
@@ -156,30 +162,32 @@ class Booking {
     DateTime? providerLocationUpdatedAt,
     int? amountPaid,
     DateTime? completedAt,
-  }) => Booking(
-    id: id,
-    userId: userId,
-    providerId: providerId,
-    serviceId: serviceId,
-    userName: userName,
-    providerName: providerName,
-    address: address,
-    userLat: userLat,
-    userLng: userLng,
-    distanceKm: distanceKm,
-    visitingCharges: visitingCharges,
-    problem: problem,
-    problemPhotoUrl: problemPhotoUrl,
-    status: status ?? this.status,
-    requestExpiresAt: requestExpiresAt,
-    estimatedArrivalMinutes:
-        estimatedArrivalMinutes ?? this.estimatedArrivalMinutes,
-    providerLat: providerLat ?? this.providerLat,
-    providerLng: providerLng ?? this.providerLng,
-    providerLocationUpdatedAt:
-        providerLocationUpdatedAt ?? this.providerLocationUpdatedAt,
-    amountPaid: amountPaid ?? this.amountPaid,
-    createdAt: createdAt,
-    completedAt: completedAt ?? this.completedAt,
-  );
+  }) =>
+      Booking(
+        id: id,
+        userId: userId,
+        providerId: providerId,
+        serviceId: serviceId,
+        userName: userName,
+        providerName: providerName,
+        userPhone: userPhone,
+        address: address,
+        userLat: userLat,
+        userLng: userLng,
+        distanceKm: distanceKm,
+        visitingCharges: visitingCharges,
+        problem: problem,
+        problemPhotoUrl: problemPhotoUrl,
+        status: status ?? this.status,
+        requestExpiresAt: requestExpiresAt,
+        estimatedArrivalMinutes:
+            estimatedArrivalMinutes ?? this.estimatedArrivalMinutes,
+        providerLat: providerLat ?? this.providerLat,
+        providerLng: providerLng ?? this.providerLng,
+        providerLocationUpdatedAt:
+            providerLocationUpdatedAt ?? this.providerLocationUpdatedAt,
+        amountPaid: amountPaid ?? this.amountPaid,
+        createdAt: createdAt,
+        completedAt: completedAt ?? this.completedAt,
+      );
 }

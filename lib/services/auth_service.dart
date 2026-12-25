@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../core/constants.dart';
 import '../core/utils.dart';
 import 'firebase_bootstrap.dart';
 
@@ -30,6 +31,12 @@ class AuthService {
   }
 
   User? get currentUser => _auth?.currentUser;
+
+  /// True when this phone is on the admin allowlist
+  /// (AppConstants.adminPhones). The other admin path is a Firestore
+  /// users/{uid} document with role 'admin' — see FIXES-v3.md.
+  bool isAdminPhone(String phone) =>
+      AppConstants.adminPhones.contains(normalizePkPhone(phone));
   bool get isLoggedIn => currentUser != null || _demoPhone != null;
   String? get currentPhone => currentUser?.phoneNumber ?? _demoPhone;
 

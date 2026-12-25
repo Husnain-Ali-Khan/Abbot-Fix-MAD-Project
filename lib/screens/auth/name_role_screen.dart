@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../models/app_user.dart';
 import '../../services/app_state.dart';
+import '../../services/auth_service.dart';
+import '../../services/firestore_service.dart';
+import '../../widgets/session_menu.dart';
 import '../provider/provider_registration_screen.dart';
 import '../user/user_home_screen.dart';
 
@@ -23,20 +27,52 @@ class _NameRoleScreenState extends State<NameRoleScreen> {
   UserRole _role = UserRole.user;
   String? _error;
 
-  void _continue() {
+  Future<void> _continue() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Please write your name.');
       return;
     }
-    context.read<AppState>().setSession(
+    final state = context.read<AppState>();
+    // Admin allowlist wins over the role cards (live mode only;
+    // the list is empty until the owner adds his number).
+    final role =
+        (!state.isDemoMode && AuthService.instance.isAdminPhone(widget.phone))
+            ? UserRole.admin
+            : _role;
+    final uid = AuthService.instance.currentUser?.uid;
+    state.setSession(
       name: name,
       phoneNumber: widget.phone,
-      userRole: _role,
+      userRole: role,
+      uid: uid,
     );
-    final Widget next = _role == UserRole.provider
-        ? const ProviderRegistrationScreen()
-        : const UserHomeScreen();
+    // Save the user document so the next OTP login (and the splash
+    // screen) can route by role without asking name/role again.
+    // Firestore rules do not let a user create themselves as admin,
+    // so an allowlisted admin still needs role='admin' set in the
+    // console once — see FIXES-v3.md. Failure here must not block
+    // entering the app.
+    try {
+      await FirestoreService.instance.saveUser(
+        AppUser(
+          uid: state.userId,
+          name: name,
+          phone: widget.phone,
+          role: role,
+          createdAt: DateTime.now(),
+        ),
+      );
+    } catch (_) {}
+    if (!mounted) return;
+    final Widget next = switch (role) {
+      UserRole.admin => homeForRole(state),
+      UserRole.user => const UserHomeScreen(),
+      // Returning provider with a saved profile skips registration.
+      UserRole.provider => state.myProviderProfileOrNull == null
+          ? const ProviderRegistrationScreen()
+          : homeForRole(state),
+    };
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => next),
       (route) => false,

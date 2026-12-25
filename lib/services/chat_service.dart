@@ -3,9 +3,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/chat_message.dart';
 import 'firebase_bootstrap.dart';
 
-/// In-app chat between customer and provider.
-/// Firestore: chats/{userId_providerId}/messages/{messageId}
-/// Chat unlocks after the provider accepts the booking.
+/// In-app chat between customer and provider, PER BOOKING.
+/// Firestore: chats/{bookingId}/messages/{messageId}
+/// Pass the booking id as [chatId] so messages from one job never
+/// appear in another job's chat. Chat unlocks after acceptance.
 class ChatService {
   ChatService._();
   static final ChatService instance = ChatService._();
@@ -37,6 +38,7 @@ class ChatService {
     final chatRef = _db.collection('chats').doc(chatId);
     final message = ChatMessage(
       id: '',
+      bookingId: chatId,
       senderId: senderId,
       text: text,
       imageUrl: imageUrl,
@@ -44,6 +46,7 @@ class ChatService {
     );
     // Keep a small summary on the chat document for chat-list screens.
     await chatRef.set({
+      'bookingId': chatId,
       'participants': [senderId, otherUserId],
       'lastMessage': text,
       'lastMessageAt': FieldValue.serverTimestamp(),
