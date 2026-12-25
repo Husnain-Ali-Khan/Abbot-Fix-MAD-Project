@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../services/app_state.dart';
 import '../../services/location_service.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/map_placeholder.dart';
+import 'directions_screen.dart';
 import '../user/chat_screen.dart';
 
 /// Active job flow: Start Journey (live location sharing begins)
@@ -73,14 +75,14 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
           MapPlaceholder(
             centerLat: booking.userLat,
             centerLng: booking.userLng,
-            providerLat: status == BookingStatus.onTheWay
-                ? booking.userLat - 0.01
-                : null,
-            providerLng: status == BookingStatus.onTheWay
-                ? booking.userLng - 0.01
-                : null,
+            providerLat: booking.providerLat ??
+                state.providerById(booking.providerId)?.effectiveLat,
+            providerLng: booking.providerLng ??
+                state.providerById(booking.providerId)?.effectiveLng,
             height: 260,
             label: 'Customer location',
+            providerLabel: 'You',
+            showRoute: true,
           ),
           const SizedBox(height: 16),
           Card(
@@ -119,41 +121,35 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                     'Work: ${booking.problem.isEmpty ? 'Service at home' : booking.problem}',
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.directions),
-                          label: const Text('Directions'),
-                          onPressed: () =>
-                              LocationService.instance.openDirections(
-                            booking.userLat,
-                            booking.userLng,
-                            label: 'Customer',
+                  CenteredActionRow(
+                    actions: [
+                      CenteredActionButton(
+                        icon: Icons.directions,
+                        label: 'Directions',
+                        // In-app navigation screen (map + route),
+                        // not a jump straight to Google Maps.
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                DirectionsScreen(bookingId: booking.id),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.call),
-                          label: const Text('Call'),
-                          onPressed: () => LocationService.instance.callNumber(
-                            booking.userPhone,
-                          ),
+                      CenteredActionButton(
+                        icon: Icons.call,
+                        label: 'Call',
+                        onPressed: () => LocationService.instance.callNumber(
+                          booking.userPhone,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.chat),
-                          label: const Text('Chat'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ChatScreen(
-                                title: booking.userName,
-                                bookingId: booking.id,
-                              ),
+                      CenteredActionButton(
+                        icon: Icons.chat,
+                        label: 'Chat',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ChatScreen(
+                              title: booking.userName,
+                              bookingId: booking.id,
                             ),
                           ),
                         ),

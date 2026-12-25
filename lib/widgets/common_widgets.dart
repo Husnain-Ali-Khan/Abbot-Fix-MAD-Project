@@ -69,9 +69,9 @@ class SectionTitle extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          fontSize: 18,
-          color: AppTheme.ink,
-        ),
+              fontSize: 18,
+              color: AppTheme.ink,
+            ),
       ),
     );
   }
@@ -122,4 +122,97 @@ IconData serviceIcon(String iconName) {
     'local_shipping' => Icons.local_shipping,
     _ => Icons.build,
   };
+}
+
+/// High-contrast style for the provider dashboard demo button.
+/// Pinned explicitly (amber background, dark ink text/icon) so it can
+/// never render white-on-white, whatever the surrounding theme does.
+ButtonStyle get demoSimulateButtonStyle => ElevatedButton.styleFrom(
+      backgroundColor: AppTheme.accent,
+      foregroundColor: AppTheme.ink,
+      disabledBackgroundColor: const Color(0xFFFDE68A),
+      disabledForegroundColor: AppTheme.ink,
+      iconColor: AppTheme.ink,
+      disabledIconColor: AppTheme.ink,
+      minimumSize: const Size.fromHeight(56),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+    );
+
+/// One action in a Directions / Call / Chat row: icon ABOVE the
+/// label, both perfectly centred, fixed equal height, dark text on
+/// white with a border. (The old side-by-side icon+label buttons
+/// looked misaligned when three of them shared one row.)
+class CenteredActionButton extends StatelessWidget {
+  const CenteredActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 72,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppTheme.ink,
+          disabledBackgroundColor: AppTheme.background,
+          disabledForegroundColor: const Color(0xFF475569),
+          side: const BorderSide(color: AppTheme.primary, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        ),
+        onPressed: onPressed,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(icon, size: 24, color: AppTheme.primaryDark),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Equal-width row of [CenteredActionButton]s with even gaps, so
+/// Directions / Call / Chat (or Call / Chat) always line up.
+class CenteredActionRow extends StatelessWidget {
+  const CenteredActionRow({super.key, required this.actions});
+
+  final List<CenteredActionButton> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < actions.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: actions[i]),
+        ],
+      ],
+    );
+  }
 }

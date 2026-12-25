@@ -20,6 +20,8 @@ class MapPlaceholder extends StatelessWidget {
     this.providerLng,
     this.height = 240,
     this.label,
+    this.showRoute = false,
+    this.providerLabel = 'Provider',
   });
 
   final double centerLat;
@@ -30,6 +32,13 @@ class MapPlaceholder extends StatelessWidget {
   final double? providerLng;
   final double height;
   final String? label;
+
+  /// Draw a straight route line from the provider pin to the centre
+  /// (destination) pin. Straight-line/demo until the Directions API
+  /// is connected in real mode; on the real GoogleMap this is a
+  /// polyline, on the placeholder a painted line.
+  final bool showRoute;
+  final String providerLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -51,10 +60,22 @@ class MapPlaceholder extends StatelessWidget {
               Marker(
                 markerId: const MarkerId('provider'),
                 position: LatLng(providerLat!, providerLng!),
-                infoWindow: const InfoWindow(title: 'Provider'),
+                infoWindow: InfoWindow(title: providerLabel),
                 icon: BitmapDescriptor.defaultMarkerWithHue(
                   BitmapDescriptor.hueGreen,
                 ),
+              ),
+          },
+          polylines: {
+            if (showRoute && providerLat != null && providerLng != null)
+              Polyline(
+                polylineId: const PolylineId('route'),
+                points: [
+                  LatLng(providerLat!, providerLng!),
+                  LatLng(centerLat, centerLng),
+                ],
+                color: AppTheme.primary,
+                width: 5,
               ),
           },
           myLocationButtonEnabled: false,
@@ -74,10 +95,8 @@ class MapPlaceholder extends StatelessWidget {
         : ((centerLat - providerLat!) / 0.05).clamp(-1.0, 1.0);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final pinLeft =
-            constraints.maxWidth * (0.5 + providerDx * 0.38) - 15;
-        final pinTop =
-            constraints.maxHeight * (0.5 + providerDy * 0.38) - 30;
+        final pinLeft = constraints.maxWidth * (0.5 + providerDx * 0.38) - 15;
+        final pinTop = constraints.maxHeight * (0.5 + providerDy * 0.38) - 30;
         return Container(
           height: height,
           width: double.infinity,
@@ -88,7 +107,16 @@ class MapPlaceholder extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _GridPainter(
+                    routeDx:
+                        showRoute && providerLat != null ? providerDx : null,
+                    routeDy:
+                        showRoute && providerLat != null ? providerDy : null,
+                  ),
+                ),
+              ),
               const Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -107,7 +135,7 @@ class MapPlaceholder extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 24),
                       child: Text(
                         'Add a Google Maps API key to show the real map here. '
-                        'Directions button already opens Google Maps.',
+                        'Route line is straight-line in demo mode.',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: Colors.black54),
                       ),
@@ -119,14 +147,21 @@ class MapPlaceholder extends StatelessWidget {
                 Positioned(
                   left: pinLeft,
                   top: pinTop,
-                  child: const Column(
+                  child: Column(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.directions_bike,
                         size: 30,
                         color: AppTheme.primary,
                       ),
-                      Text('Provider', style: TextStyle(fontSize: 11)),
+                      Text(
+                        providerLabel,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.ink,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -149,6 +184,13 @@ class MapPlaceholder extends StatelessWidget {
 }
 
 class _GridPainter extends CustomPainter {
+  const _GridPainter({this.routeDx, this.routeDy});
+
+  /// Provider pin offset (-1..1) when a route line should be drawn
+  /// from that pin to the centre destination pin.
+  final double? routeDx;
+  final double? routeDy;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -175,8 +217,39 @@ class _GridPainter extends CustomPainter {
       Offset(size.width * 0.66, size.height),
       paint,
     );
+    // Route line: provider pin -> destination (centre) pin.
+    if (routeDx != null && routeDy != null) {
+      final from = Offset(
+        size.width * (0.5 + routeDx! * 0.38),
+        size.height * (0.5 + routeDy! * 0.38),
+      );
+      final to = Offset(size.width / 2, size.height / 2);
+      final routePaint = Paint()
+        ..color = AppTheme.primary
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round;
+      // Simple dashed effect so it reads as a route, not a road.
+      const dash = 10.0;
+      const gap = 7.0;
+      final total = (to - from).distance;
+      if (total > 0) {
+        final step = (to - from) / total;
+        var travelled = 0.0;
+        while (travelled < total) {
+          final end = (travelled + dash).clamp(0, total).toDouble();
+          canvas.drawLine(
+            from + step * travelled,
+            from + step * end,
+            routePaint,
+          );
+          travelled = end + gap;
+        }
+      }
+      canvas.drawCircle(from, 5, Paint()..color = AppTheme.primary);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _GridPainter oldDelegate) =>
+      oldDelegate.routeDx != routeDx || oldDelegate.routeDy != routeDy;
 }

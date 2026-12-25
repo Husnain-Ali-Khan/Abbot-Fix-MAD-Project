@@ -8,6 +8,7 @@ import '../../widgets/common_widgets.dart';
 import '../../widgets/loading_overlay.dart';
 import '../../widgets/map_placeholder.dart';
 import '../../widgets/provider_card.dart';
+import '../../widgets/status_badge.dart';
 import 'provider_profile_screen.dart';
 
 /// Nearest providers of one service — or of a fuzzy text query:
@@ -25,9 +26,9 @@ class SearchResultsScreen extends StatefulWidget {
     this.serviceName,
     this.query,
   }) : assert(
-         serviceId != null || query != null,
-         'SearchResultsScreen needs a serviceId or a query',
-       );
+          serviceId != null || query != null,
+          'SearchResultsScreen needs a serviceId or a query',
+        );
 
   final String? serviceId;
   final String? serviceName;
@@ -58,11 +59,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     setState(() => _turningOnLocation = false);
     if (position != null) {
       context.read<AppState>().setUserLocation(
-        position.latitude,
-        position.longitude,
-      );
+            position.latitude,
+            position.longitude,
+          );
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Location on — results sorted by distance.')),
+        const SnackBar(
+            content: Text('Location on — results sorted by distance.')),
       );
     }
   }
@@ -153,6 +155,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               ],
             ),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: BadgeLegend(),
+          ),
           Expanded(
             child: providers.isEmpty
                 ? Center(
@@ -161,52 +167,52 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                       child: Text(
                         _isQueryMode
                             ? 'No providers matched "${widget.query}". '
-                                  'Try another spelling.'
+                                'Try another spelling.'
                             : 'No providers found for this service yet.',
                         textAlign: TextAlign.center,
                       ),
                     ),
                   )
                 : _showMap
-                ? ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      MapPlaceholder(
-                        centerLat: state.userLat,
-                        centerLng: state.userLng,
-                        height: 320,
-                        label: _isQueryMode
-                            ? 'Matching shops'
-                            : '${widget.serviceName} shops',
+                    ? ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          MapPlaceholder(
+                            centerLat: state.userLat,
+                            centerLng: state.userLng,
+                            height: 320,
+                            label: _isQueryMode
+                                ? 'Matching shops'
+                                : '${widget.serviceName} shops',
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Shop pins appear here on the real map. '
+                            'Tap a provider below for profile and '
+                            'directions to his shop.',
+                            style: TextStyle(color: Colors.black54),
+                          ),
+                          const SizedBox(height: 12),
+                          for (final provider in providers)
+                            ProviderCard(
+                              provider: provider,
+                              distanceKm: state.distanceTo(provider),
+                              onTap: () => _openProfile(provider.uid),
+                            ),
+                        ],
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        itemCount: providers.length,
+                        itemBuilder: (context, index) {
+                          final provider = providers[index];
+                          return ProviderCard(
+                            provider: provider,
+                            distanceKm: state.distanceTo(provider),
+                            onTap: () => _openProfile(provider.uid),
+                          );
+                        },
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Shop pins appear here on the real map. '
-                        'Tap a provider below for profile and '
-                        'directions to his shop.',
-                        style: TextStyle(color: Colors.black54),
-                      ),
-                      const SizedBox(height: 12),
-                      for (final provider in providers)
-                        ProviderCard(
-                          provider: provider,
-                          distanceKm: state.distanceTo(provider),
-                          onTap: () => _openProfile(provider.uid),
-                        ),
-                    ],
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    itemCount: providers.length,
-                    itemBuilder: (context, index) {
-                      final provider = providers[index];
-                      return ProviderCard(
-                        provider: provider,
-                        distanceKm: state.distanceTo(provider),
-                        onTap: () => _openProfile(provider.uid),
-                      );
-                    },
-                  ),
           ),
         ],
       ),

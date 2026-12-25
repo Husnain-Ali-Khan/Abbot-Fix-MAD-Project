@@ -251,9 +251,11 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.notifications_active),
-                  label: const Text('Demo: Simulate Incoming Request'),
+                // Explicit amber + dark-ink style: this button was
+                // rendering white-on-white for the user, so its
+                // colours are pinned here, not left to the theme.
+                ElevatedButton(
+                  style: demoSimulateButtonStyle,
                   onPressed: () {
                     final booking = state.simulateIncomingRequest();
                     if (booking == null) return;
@@ -264,6 +266,21 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                       ),
                     );
                   },
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.notifications_active),
+                      SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Demo: Simulate Request',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(

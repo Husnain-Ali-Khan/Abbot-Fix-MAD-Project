@@ -7,6 +7,7 @@ import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../services/app_state.dart';
 import '../../services/location_service.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/map_placeholder.dart';
 import 'chat_screen.dart';
 import 'review_screen.dart';
@@ -136,6 +137,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             providerLng: markerLng,
             height: 300,
             label: 'Your location',
+            showRoute: true,
           ),
           const SizedBox(height: 16),
           Card(
@@ -191,29 +193,24 @@ class _TrackingScreenState extends State<TrackingScreen> {
                             'visiting charges ${formatRupees(booking.visitingCharges)}',
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.call),
-                          label: const Text('Call'),
-                          // Phone number unlocks after acceptance.
-                          onPressed: () => LocationService.instance.callNumber(
-                            provider.phone,
-                          ),
+                  CenteredActionRow(
+                    actions: [
+                      CenteredActionButton(
+                        icon: Icons.call,
+                        label: 'Call',
+                        // Phone number unlocks after acceptance.
+                        onPressed: () => LocationService.instance.callNumber(
+                          provider.phone,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.chat),
-                          label: const Text('Chat'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ChatScreen(
-                                title: booking.providerName,
-                                bookingId: booking.id,
-                              ),
+                      CenteredActionButton(
+                        icon: Icons.chat,
+                        label: 'Chat',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ChatScreen(
+                              title: booking.providerName,
+                              bookingId: booking.id,
                             ),
                           ),
                         ),

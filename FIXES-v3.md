@@ -176,3 +176,51 @@ role switch, logout).
   marker. Needs: Firebase live mode on both phones, location permission,
   and a Google Maps API key. Background tracking while the provider app
   is closed is a further step.
+
+## v5 add-on (25 Dec 2026): auto location, buttons, in-app directions, badge rules
+
+1. **Send Request auto-detects GPS.** Opening Send Request now detects
+   the customer's location automatically (`LocationService.currentPosition`
+   -> `AppState.setUserLocation`) and shows a "Your location (automatic)"
+   card: detecting / detected (coordinates + accuracy) / could not detect
+   (fallback location + Refresh + Turn on location). The required typed
+   address field is gone; "House / landmark" is optional only. The booking
+   carries the detected `userLat/userLng`; distance and visiting charges
+   recompute as soon as detection finishes. Send is disabled while
+   detecting so a request never goes out with the wrong location.
+2. **Simulate button visible.** The provider dashboard demo button is now
+   explicitly amber background + dark ink text/icon
+   (`demoSimulateButtonStyle`), centred, shortened to
+   "Demo: Simulate Request" so it fits a narrow phone. It cannot render
+   white-on-white.
+3. **Directions / Call / Chat aligned.** New `CenteredActionButton` /
+   `CenteredActionRow` (icon above label, both centred, equal height,
+   dark text on white with border) used on Active Job, Tracking
+   (Call/Chat) and the new Directions screen.
+4. **Directions opens in-app navigation.** New
+   `lib/screens/provider/directions_screen.dart`: map with customer pin,
+   provider ("You") pin and a route line between them, distance + ETA,
+   customer name/address, Call/Chat, Start Journey / I Have Arrived
+   mirroring booking status, and a secondary "Open in Google Maps"
+   button for external turn-by-turn. `MapPlaceholder` gained `showRoute`
+   (dashed line on the placeholder, polyline on the real GoogleMap).
+   Boundary: the in-app route is straight-line/demo until the Google
+   Maps API key + Directions API are connected in real/live mode;
+   external Google Maps gives real road navigation today. Real GPS live
+   tracking is still NOT implemented, per Husnain's decision — it waits
+   for real mode.
+5. **Available / Busy / Offline rules** (also shown as a legend under the
+   search filter chips):
+   - **Available Now** = approved + availability switch ON (auto-expires
+     after 4 hours) + online heartbeat fresh (<= 1 minute; heartbeat
+     every 30 seconds) + not on a job + no pending request. Only these
+     providers can receive a request.
+   - **Busy** = on an accepted / on-the-way / arrived job, OR a request
+     is waiting in its 3-minute accept window.
+   - **Offline** = switch OFF or expired, heartbeat stale > 1 minute
+     (app closed), or not approved / blocked.
+   - "Online" alone only means the heartbeat is fresh; the availability
+     switch must also be ON to be Available.
+
+Verification: `flutter analyze` clean, `flutter test` all 29 passed
+(4 new in `test/v5_feedback_test.dart`). Not run on a phone here.
