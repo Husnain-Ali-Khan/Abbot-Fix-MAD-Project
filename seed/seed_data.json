@@ -1,0 +1,46 @@
+{
+  "_note": "Seed examples for Firestore. Create these documents manually in Firebase Console, or write a small import script later. Provider documents normally come from real provider registration + Admin approval, so sample providers are for demo/testing only.",
+  "services": {
+    "barber": {"name": "Barber", "description": "Haircut, beard, facial at home", "iconName": "content_cut", "isActive": true},
+    "plumber": {"name": "Plumber", "description": "Leakage, fitting, motor repair", "iconName": "plumbing", "isActive": true},
+    "electrician": {"name": "Electrician", "description": "Wiring, fans, UPS, faults", "iconName": "electrical_services", "isActive": true},
+    "carpenter": {"name": "Carpenter", "description": "Doors, furniture repair", "iconName": "carpenter", "isActive": true},
+    "painter": {"name": "Painter", "description": "Room and house painting", "iconName": "format_paint", "isActive": true},
+    "ac_technician": {"name": "AC Technician", "description": "AC service, gas, repair", "iconName": "ac_unit", "isActive": true},
+    "cleaner": {"name": "Home Cleaning", "description": "Deep cleaning, sofa, kitchen", "iconName": "cleaning_services", "isActive": true},
+    "tutor": {"name": "Tutor", "description": "Home tuition, all classes", "iconName": "school", "isActive": true}
+  },
+  "providers_sample": {
+    "demo-barber-1": {
+      "name": "Ahmed Khan", "phone": "+923001234567", "serviceId": "barber",
+      "description": "Professional barber, 10 years experience. Home service with full kit.",
+      "experienceYears": 10,
+      "priceList": [
+        {"name": "Beard", "price": 500},
+        {"name": "Haircut", "price": 1000},
+        {"name": "Beard + Haircut", "price": 1500},
+        {"name": "Facial", "price": 2000}
+      ],
+      "area": "Mandian",
+      "shopName": "Ahmed Hair Salon", "shopAddress": "Main Bazaar, Mandian, Abbottabad",
+      "shopLocation": {"lat": 34.168, "lng": 73.218},
+      "openingTime": "9:00 AM", "closingTime": "9:00 PM",
+      "approvalStatus": "approved", "availabilityOn": true,
+      "ratingAvg": 4.8, "totalReviews": 120, "totalJobs": 135
+    },
+    "demo-plumber-1": {
+      "name": "Muhammad Asif", "phone": "+923001234568", "serviceId": "plumber",
+      "description": "Leakage, bathroom fitting, water motor and tank work.",
+      "experienceYears": 12,
+      "priceList": [
+        {"name": "Tap repair labour starting", "price": 1000},
+        {"name": "Leakage repair starting", "price": 1500}
+      ],
+      "area": "Nawanshehr",
+      "shopName": "Asif Sanitary Store", "shopAddress": "Nawanshehr Road, Abbottabad",
+      "shopLocation": {"lat": 34.118, "lng": 73.238},
+      "approvalStatus": "approved", "availabilityOn": true,
+      "ratingAvg": 4.9, "totalReviews": 210, "totalJobs": 260
+    }
+  }
+}

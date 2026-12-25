@@ -1,0 +1,95 @@
+/// App-wide constants for AbbotFix.
+///
+/// Anything that is a *rule of the system* (locked flow, 24 Dec 2026)
+/// lives here so the whole team uses the same numbers.
+class AppConstants {
+  AppConstants._();
+
+  static const String appName = 'AbbotFix';
+  static const String city = 'Abbottabad';
+
+  /// How long a provider gets to accept/reject a request.
+  static const Duration requestWindow = Duration(minutes: 3);
+
+  /// Visiting charges: minimum Rs. 300, then Rs. 100 per 500 m.
+  static const int minVisitingCharges = 300;
+  static const int chargesPer500m = 100;
+
+  /// Provider presence heartbeat: app writes `lastSeen` this often,
+  /// and a provider is treated as offline after [offlineAfter].
+  static const Duration heartbeatInterval = Duration(seconds: 30);
+  static const Duration offlineAfter = Duration(minutes: 1);
+
+  /// Availability auto-expires if the provider forgets to switch off.
+  static const Duration availabilityDuration = Duration(hours: 4);
+
+  /// Set to true ONLY after a real Google Maps API key has been added
+  /// to AndroidManifest.xml / iOS AppDelegate. Until then the app shows
+  /// a map placeholder instead of a grey/broken map.
+  /// Never commit a real API key to GitHub.
+  static const bool googleMapsConfigured = false;
+
+  /// Abbottabad centre (approx.) - used as the default map position and
+  /// as the demo user location until real GPS is available.
+  static const double abbottabadLat = 34.1558;
+  static const double abbottabadLng = 73.2194;
+}
+
+/// The three roles in the one role-based app.
+enum UserRole { user, provider, admin }
+
+extension UserRoleX on UserRole {
+  String get value => name; // stored in Firestore as "user"/"provider"/"admin"
+
+  static UserRole fromValue(String? v) => UserRole.values.firstWhere(
+    (r) => r.name == v,
+    orElse: () => UserRole.user,
+  );
+}
+
+/// Combined badge shown to customers.
+/// Available = switch ON + online. Busy = on a job / pending request.
+/// Offline = switch OFF or heartbeat too old.
+enum ProviderBadge { available, busy, offline }
+
+extension ProviderBadgeX on ProviderBadge {
+  String get label => switch (this) {
+    ProviderBadge.available => 'Available Now',
+    ProviderBadge.busy => 'Busy',
+    ProviderBadge.offline => 'Offline',
+  };
+}
+
+/// Booking lifecycle:
+/// pending -> accepted -> onTheWay -> arrived -> completed
+/// pending -> rejected / expired / cancelled
+enum BookingStatus {
+  pending,
+  accepted,
+  onTheWay,
+  arrived,
+  completed,
+  rejected,
+  expired,
+  cancelled,
+}
+
+extension BookingStatusX on BookingStatus {
+  String get value => name;
+
+  String get label => switch (this) {
+    BookingStatus.pending => 'Waiting for provider',
+    BookingStatus.accepted => 'Accepted',
+    BookingStatus.onTheWay => 'On the way',
+    BookingStatus.arrived => 'Arrived',
+    BookingStatus.completed => 'Completed',
+    BookingStatus.rejected => 'Rejected',
+    BookingStatus.expired => 'No response (expired)',
+    BookingStatus.cancelled => 'Cancelled',
+  };
+
+  static BookingStatus fromValue(String? v) => BookingStatus.values.firstWhere(
+    (s) => s.name == v,
+    orElse: () => BookingStatus.pending,
+  );
+}
