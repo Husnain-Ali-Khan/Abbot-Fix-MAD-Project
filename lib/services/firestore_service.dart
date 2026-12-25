@@ -121,24 +121,35 @@ class FirestoreService {
   }
 
   /// Availability switch ON also sets the 4-hour auto-expiry.
-  Future<void> setAvailability(String uid, bool on) async {
+  Future<void> setAvailability(
+    String uid,
+    bool on, {
+    bool? hasInternet,
+  }) async {
     if (!FirebaseBootstrap.isReady) return;
     await _db.collection('providers').doc(uid).update({
       'availabilityOn': on,
       'availableUntil':
           on ? DateTime.now().add(const Duration(hours: 4)) : null,
       'lastSeen': FieldValue.serverTimestamp(),
+      if (hasInternet != null) 'hasInternet': hasInternet,
     });
   }
 
   /// Presence heartbeat: called about every 30 seconds while the
-  /// provider app is open. Users treat him as offline after ~1 minute
-  /// without an update.
-  Future<void> heartbeat(String uid, {double? lat, double? lng}) async {
+  /// provider app is open. Fresh heartbeat + switch ON + internet =
+  /// Online; stale heartbeat + switch ON + internet = Available.
+  Future<void> heartbeat(
+    String uid, {
+    double? lat,
+    double? lng,
+    bool? hasInternet,
+  }) async {
     if (!FirebaseBootstrap.isReady) return;
     await _db.collection('providers').doc(uid).update({
       'lastSeen': FieldValue.serverTimestamp(),
       if (lat != null && lng != null) 'location': GeoPoint(lat, lng),
+      if (hasInternet != null) 'hasInternet': hasInternet,
     });
   }
 

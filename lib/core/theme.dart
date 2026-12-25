@@ -12,7 +12,9 @@ class AppTheme {
   static const Color secondary = Color(0xFF14B8A6); // teal
   static const Color ink = Color(0xFF0F1F2E); // near-black blue
   static const Color accent = Color(0xFFF59E0B); // amber
-  static const Color available = Color(0xFF16A34A);
+  static const Color online = Color(0xFF16A34A); // green: in the app
+  static const Color available =
+      Color(0xFF2563EB); // blue: switch+internet, not in app
   static const Color busy = Color(0xFFEA580C);
   static const Color offline = Color(0xFF6B7280);
   static const Color danger = Color(0xFFDC2626);

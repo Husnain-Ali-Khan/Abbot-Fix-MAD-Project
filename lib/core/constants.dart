@@ -57,14 +57,21 @@ extension UserRoleX on UserRole {
       );
 }
 
-/// Combined badge shown to customers.
-/// Available = switch ON + online. Busy = on a job / pending request.
-/// Offline = switch OFF or heartbeat too old.
-enum ProviderBadge { available, busy, offline }
+/// Combined badge shown to customers (priority Busy > Online >
+/// Available > Offline):
+/// Online = availability switch ON + device has internet + provider
+/// is currently in the app (fresh heartbeat).
+/// Available = switch ON + device has internet, but provider is NOT
+/// currently in the app. He can still receive requests (push
+/// notification in real mode).
+/// Busy = on a job / a request is waiting for his reply.
+/// Offline = switch OFF/expired, no internet, or not approved/blocked.
+enum ProviderBadge { online, available, busy, offline }
 
 extension ProviderBadgeX on ProviderBadge {
   String get label => switch (this) {
-        ProviderBadge.available => 'Available Now',
+        ProviderBadge.online => 'Online',
+        ProviderBadge.available => 'Available',
         ProviderBadge.busy => 'Busy',
         ProviderBadge.offline => 'Offline',
       };

@@ -28,7 +28,7 @@ void main() {
     test('cancelling a pending request frees the provider', () {
       final state = customerState();
       final ahmed = state.providerById('demo-barber-1')!;
-      expect(ahmed.badge, ProviderBadge.available);
+      expect(ahmed.badge, ProviderBadge.online);
 
       final booking = state.createRequest(
         provider: ahmed,
@@ -44,7 +44,7 @@ void main() {
       expect(state.bookingById(booking.id)!.status, BookingStatus.cancelled);
       expect(
         state.providerById('demo-barber-1')!.badge,
-        ProviderBadge.available,
+        ProviderBadge.online,
       );
       expect(state.pendingRequestFor('demo-barber-1'), isNull);
 
@@ -197,7 +197,7 @@ void main() {
       expect(state.bookingById(booking.id)!.status, BookingStatus.rejected);
       expect(
         state.providerById('demo-barber-1')!.badge,
-        ProviderBadge.available,
+        ProviderBadge.online,
       );
     });
 
@@ -229,7 +229,7 @@ void main() {
       );
       expect(
         state.providerById('demo-barber-1')!.badge,
-        ProviderBadge.available,
+        ProviderBadge.online,
       );
       // Current month bucket contains the new amount (seed amounts
       // may fall in the previous month near a month boundary).

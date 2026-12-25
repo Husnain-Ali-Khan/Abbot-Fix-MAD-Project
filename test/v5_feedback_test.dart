@@ -64,16 +64,17 @@ void main() {
     );
   });
 
-  testWidgets('badge legend explains Available / Busy / Offline',
+  testWidgets('badge legend explains Online / Available / Busy / Offline',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: BadgeLegend())),
     );
-    expect(find.textContaining('Available Now'), findsOneWidget);
+    expect(find.textContaining('Online'), findsWidgets);
+    expect(find.textContaining('Available'), findsWidgets);
     expect(find.textContaining('Busy'), findsOneWidget);
     expect(find.textContaining('Offline'), findsOneWidget);
     expect(
-      find.textContaining('Only these can receive your request'),
+      find.textContaining('Can receive your request'),
       findsOneWidget,
     );
   });

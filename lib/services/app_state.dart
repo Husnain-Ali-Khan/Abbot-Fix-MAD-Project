@@ -234,7 +234,8 @@ class AppState extends ChangeNotifier {
     return distanceKmBetween(userLat, userLng, lat, lng);
   }
 
-  /// Approved providers of a service, Available first, then nearest
+  /// Approved providers of a service, Online first, then Available,
+  /// then nearest
   /// (only when location is on — otherwise best rated), then best
   /// rated. This ranking is a selling point vs Google.
   List<ProviderProfile> providersForService(
@@ -250,9 +251,10 @@ class AppState extends ChangeNotifier {
         )
         .toList();
     int badgeRank(ProviderBadge b) => switch (b) {
-          ProviderBadge.available => 0,
-          ProviderBadge.busy => 1,
-          ProviderBadge.offline => 2,
+          ProviderBadge.online => 0,
+          ProviderBadge.available => 1,
+          ProviderBadge.busy => 2,
+          ProviderBadge.offline => 3,
         };
     list.sort((a, b) {
       final byBadge = badgeRank(a.badge).compareTo(badgeRank(b.badge));
@@ -672,7 +674,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setMyAvailability(bool on) {
+  void setMyAvailability(bool on, {bool? hasInternet}) {
     final me = myProviderProfileOrNull;
     if (me == null) return;
     _updateProvider(
@@ -682,6 +684,7 @@ class AppState extends ChangeNotifier {
         availableUntil:
             on ? DateTime.now().add(AppConstants.availabilityDuration) : null,
         lastSeen: DateTime.now(),
+        hasInternet: hasInternet ?? p.hasInternet,
       ),
     );
     _persist();
@@ -689,10 +692,18 @@ class AppState extends ChangeNotifier {
   }
 
   /// Presence heartbeat tick (called by a timer on the dashboard).
-  void heartbeatTick() {
+  /// Fresh heartbeat = currently in the app; [hasInternet] is the
+  /// live connectivity check for the signed-in provider.
+  void heartbeatTick({bool? hasInternet}) {
     final me = myProviderProfileOrNull;
     if (me == null) return;
-    _updateProvider(me.uid, (p) => p.copyWith(lastSeen: DateTime.now()));
+    _updateProvider(
+      me.uid,
+      (p) => p.copyWith(
+        lastSeen: DateTime.now(),
+        hasInternet: hasInternet ?? p.hasInternet,
+      ),
+    );
     notifyListeners();
   }
 
@@ -813,10 +824,15 @@ class AppState extends ChangeNotifier {
       final loadedProviders = rows('providers').map((e) {
         var profile = ProviderProfile.fromMap(e['uid'] as String? ?? '', e);
         // Keep the built-in demo providers usable after a restart:
-        // their heartbeat/availability would otherwise look stale.
+        // refresh the 4-hour availability window so switch-ON demo
+        // providers do not expire. Preserve a stale heartbeat on
+        // purpose: that provider is the "Available" example (switch
+        // ON + internet, not in the app) and must not turn Online.
+        // A fresh heartbeat stays fresh (Online example).
         if (profile.uid.startsWith('demo-') && profile.availabilityOn) {
+          final wasInApp = profile.isInApp;
           profile = profile.copyWith(
-            lastSeen: now,
+            lastSeen: wasInApp ? now : profile.lastSeen,
             availableUntil: now.add(const Duration(hours: 3)),
           );
         }

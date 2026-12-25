@@ -7,6 +7,7 @@ import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../models/provider_profile.dart';
 import '../../services/app_state.dart';
+import '../../services/connectivity_service.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/session_menu.dart';
 import '../../widgets/status_badge.dart';
@@ -14,8 +15,12 @@ import 'active_job_screen.dart';
 import 'earnings_screen.dart';
 import 'incoming_request_screen.dart';
 
-/// Provider home: availability switch, online heartbeat,
+/// Provider home: availability switch, presence/internet status,
 /// today's summary, incoming request demo, earnings entry.
+///
+/// Status rules: switch ON + internet + in the app = Online;
+/// switch ON + internet + app closed = Available; on a job or a
+/// waiting request = Busy; switch OFF or no internet = Offline.
 class ProviderDashboardScreen extends StatefulWidget {
   const ProviderDashboardScreen({super.key});
 
@@ -26,25 +31,72 @@ class ProviderDashboardScreen extends StatefulWidget {
 
 class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
   Timer? _heartbeatTimer;
+  StreamSubscription<bool>? _connectivitySub;
   DateTime _lastHeartbeat = DateTime.now();
+  bool? _hasInternet;
+
+  /// Check device internet, then record presence: fresh heartbeat
+  /// (in the app) + internet state. This is what makes the badge
+  /// Online vs Offline while the dashboard is open.
+  Future<void> _refreshPresence() async {
+    final internet = await ConnectivityService.instance.hasInternet();
+    if (!mounted) return;
+    context.read<AppState>().heartbeatTick(hasInternet: internet);
+    setState(() {
+      _hasInternet = internet;
+      _lastHeartbeat = DateTime.now();
+    });
+  }
+
+  Future<void> _toggleAvailability(bool on) async {
+    final internet = await ConnectivityService.instance.hasInternet();
+    if (!mounted) return;
+    context.read<AppState>().setMyAvailability(on, hasInternet: internet);
+    setState(() => _hasInternet = internet);
+  }
 
   @override
   void initState() {
     super.initState();
     // Presence heartbeat: while the app is open, update lastSeen
-    // about every 30 seconds. If it stops for ~1 minute, customers
-    // see this provider as Offline.
+    // about every 30 seconds and re-check internet. Fresh heartbeat
+    // + switch ON + internet = Online. Close the app with the
+    // switch still ON and customers see Available instead.
+    _refreshPresence();
     _heartbeatTimer = Timer.periodic(AppConstants.heartbeatInterval, (_) {
       if (!mounted) return;
-      context.read<AppState>().heartbeatTick();
-      setState(() => _lastHeartbeat = DateTime.now());
+      _refreshPresence();
+    });
+    _connectivitySub = ConnectivityService.instance.changes.listen((_) {
+      if (!mounted) return;
+      _refreshPresence();
     });
   }
 
   @override
   void dispose() {
     _heartbeatTimer?.cancel();
+    _connectivitySub?.cancel();
     super.dispose();
+  }
+
+  /// One-line meaning of my current badge, shown under it.
+  String _statusMeaning(ProviderProfile me) {
+    return switch (me.badge) {
+      ProviderBadge.online =>
+        'You are Online: switch ON, internet on, in the app. '
+            'Customers can send you requests.',
+      ProviderBadge.available =>
+        'You are Available: switch ON and internet on, not in '
+            'the app. Requests can still reach you.',
+      ProviderBadge.busy => 'You are Busy: on a job or a request is waiting. '
+          'New requests are paused.',
+      ProviderBadge.offline => !me.hasInternet
+          ? 'You are Offline: no internet. Turn internet on and '
+              'keep the Availability switch ON.'
+          : 'You are Offline: turn the Availability switch ON '
+              'to receive requests.',
+    };
   }
 
   @override
@@ -171,6 +223,14 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                       ),
                       const SizedBox(height: 8),
                       StatusBadge(badge: me.badge),
+                      const SizedBox(height: 6),
+                      Text(
+                        _statusMeaning(me),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black54,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -181,19 +241,21 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 16),
             child: SwitchListTile(
               title: const Text(
-                'Available Now',
+                'Availability',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
               ),
               subtitle: Text(
                 me.availabilityOn
-                    ? 'Customers can send you requests. '
+                    ? 'Switch ON: in the app = Online, app closed = '
+                        'Available (internet must be on). '
                         'Auto-off after 4 hours if you forget.'
-                    : 'Turn on when you are free to take work.',
+                    : 'Turn on when you are free to take work. '
+                        'Switch OFF = Offline.',
               ),
               value: me.availabilityOn,
               activeThumbColor: const Color(0xFF16A34A),
               onChanged: me.approvalStatus == ApprovalStatus.approved
-                  ? (on) => state.setMyAvailability(on)
+                  ? _toggleAvailability
                   : null,
             ),
           ),
@@ -204,18 +266,26 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                 Container(
                   width: 10,
                   height: 10,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF16A34A),
+                  decoration: BoxDecoration(
+                    color: (_hasInternet ?? me.hasInternet)
+                        ? const Color(0xFF16A34A)
+                        : Colors.red,
                     shape: BoxShape.circle,
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Online - last heartbeat '
-                  '${_lastHeartbeat.hour.toString().padLeft(2, '0')}:'
-                  '${_lastHeartbeat.minute.toString().padLeft(2, '0')}:'
-                  '${_lastHeartbeat.second.toString().padLeft(2, '0')}',
-                  style: const TextStyle(fontSize: 13, color: Colors.black54),
+                Expanded(
+                  child: Text(
+                    '${(_hasInternet ?? me.hasInternet) ? 'Internet on' : 'No internet'}'
+                    ' - in the app, last heartbeat '
+                    '${_lastHeartbeat.hour.toString().padLeft(2, '0')}:'
+                    '${_lastHeartbeat.minute.toString().padLeft(2, '0')}:'
+                    '${_lastHeartbeat.second.toString().padLeft(2, '0')}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.black54,
+                    ),
+                  ),
                 ),
               ],
             ),

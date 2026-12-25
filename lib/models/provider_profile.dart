@@ -11,19 +11,19 @@ class PriceItem {
   Map<String, dynamic> toMap() => {'name': name, 'price': price};
 
   factory PriceItem.fromMap(Map<String, dynamic> map) => PriceItem(
-    name: map['name'] as String? ?? '',
-    price: parseInt(map['price']),
-  );
+        name: map['name'] as String? ?? '',
+        price: parseInt(map['price']),
+      );
 }
 
 enum ApprovalStatus { pending, approved, rejected }
 
 extension ApprovalStatusX on ApprovalStatus {
   String get label => switch (this) {
-    ApprovalStatus.pending => 'Pending approval',
-    ApprovalStatus.approved => 'Approved',
-    ApprovalStatus.rejected => 'Rejected',
-  };
+        ApprovalStatus.pending => 'Pending approval',
+        ApprovalStatus.approved => 'Approved',
+        ApprovalStatus.rejected => 'Rejected',
+      };
 
   static ApprovalStatus fromValue(String? v) => ApprovalStatus.values
       .firstWhere((s) => s.name == v, orElse: () => ApprovalStatus.pending);
@@ -57,6 +57,7 @@ class ProviderProfile {
     this.availabilityOn = false,
     this.availableUntil,
     this.lastSeen,
+    this.hasInternet = true,
     this.currentLat,
     this.currentLng,
     this.hasPendingRequest = false,
@@ -99,7 +100,14 @@ class ProviderProfile {
   final DateTime? availableUntil;
 
   /// Presence heartbeat - updated about every 30 seconds while app is open.
+  /// Fresh heartbeat = provider is currently IN the app.
   final DateTime? lastSeen;
+
+  /// Whether the provider's device has internet/network access.
+  /// Checked live for the signed-in provider (connectivity_plus);
+  /// stored/simulated for other/demo providers. Default true so old
+  /// saved data keeps working.
+  final bool hasInternet;
 
   /// Last known position, used for distance/visiting charges.
   /// Falls back to shop location when not set.
@@ -122,12 +130,17 @@ class ProviderProfile {
   double? get effectiveLat => currentLat ?? shopLat;
   double? get effectiveLng => currentLng ?? shopLng;
 
-  /// Online = heartbeat is fresh.
-  bool get isOnline {
+  /// In the app right now = heartbeat is fresh (<= 1 minute).
+  /// This is only one part of the Online badge; the availability
+  /// switch and internet are also required.
+  bool get isInApp {
     final seen = lastSeen;
     if (seen == null) return false;
     return DateTime.now().difference(seen) <= AppConstants.offlineAfter;
   }
+
+  /// Kept as an alias: fresh heartbeat means currently in the app.
+  bool get isOnline => isInApp;
 
   /// Availability switch is on and not expired.
   bool get isAvailabilityActive {
@@ -137,52 +150,63 @@ class ProviderProfile {
     return DateTime.now().isBefore(until);
   }
 
-  /// The one badge customers see.
+  /// The one badge customers see. Priority:
+  /// Busy > Online > Available > Offline.
+  ///
+  /// Online: switch ON + internet + currently in the app.
+  /// Available: switch ON + internet, not in the app (request can
+  /// still reach him by push notification in real mode).
+  /// In the app but no internet = Offline (unreachable).
   ProviderBadge get badge {
     if (approvalStatus != ApprovalStatus.approved || isBlocked) {
       return ProviderBadge.offline;
     }
     if (isOnJob || hasPendingRequest) return ProviderBadge.busy;
-    if (isAvailabilityActive && isOnline) return ProviderBadge.available;
-    return ProviderBadge.offline;
+    if (!isAvailabilityActive || !hasInternet) {
+      return ProviderBadge.offline;
+    }
+    return isInApp ? ProviderBadge.online : ProviderBadge.available;
   }
 
-  bool get canReceiveRequest => badge == ProviderBadge.available;
+  /// Both Online and Available providers can receive requests.
+  bool get canReceiveRequest =>
+      badge == ProviderBadge.online || badge == ProviderBadge.available;
 
   Map<String, dynamic> toMap() => {
-    'name': name,
-    'phone': phone,
-    'serviceId': serviceId,
-    'description': description,
-    'experienceYears': experienceYears,
-    'priceList': priceList.map((p) => p.toMap()).toList(),
-    'cnic': cnic,
-    'cnicPhotoUrl': cnicPhotoUrl,
-    'shopName': shopName,
-    'shopAddress': shopAddress,
-    'shopLocation': (shopLat != null && shopLng != null)
-        ? {'lat': shopLat, 'lng': shopLng}
-        : null,
-    'shopPhotoUrl': shopPhotoUrl,
-    'openingTime': openingTime,
-    'closingTime': closingTime,
-    'area': area,
-    'photoUrl': photoUrl,
-    'workPhotoUrls': workPhotoUrls,
-    'approvalStatus': approvalStatus.name,
-    'availabilityOn': availabilityOn,
-    'availableUntil': availableUntil?.toIso8601String(),
-    'lastSeen': lastSeen?.toIso8601String(),
-    'location': (currentLat != null && currentLng != null)
-        ? {'lat': currentLat, 'lng': currentLng}
-        : null,
-    'hasPendingRequest': hasPendingRequest,
-    'isOnJob': isOnJob,
-    'isBlocked': isBlocked,
-    'ratingAvg': ratingAvg,
-    'totalReviews': totalReviews,
-    'totalJobs': totalJobs,
-  };
+        'name': name,
+        'phone': phone,
+        'serviceId': serviceId,
+        'description': description,
+        'experienceYears': experienceYears,
+        'priceList': priceList.map((p) => p.toMap()).toList(),
+        'cnic': cnic,
+        'cnicPhotoUrl': cnicPhotoUrl,
+        'shopName': shopName,
+        'shopAddress': shopAddress,
+        'shopLocation': (shopLat != null && shopLng != null)
+            ? {'lat': shopLat, 'lng': shopLng}
+            : null,
+        'shopPhotoUrl': shopPhotoUrl,
+        'openingTime': openingTime,
+        'closingTime': closingTime,
+        'area': area,
+        'photoUrl': photoUrl,
+        'workPhotoUrls': workPhotoUrls,
+        'approvalStatus': approvalStatus.name,
+        'availabilityOn': availabilityOn,
+        'availableUntil': availableUntil?.toIso8601String(),
+        'lastSeen': lastSeen?.toIso8601String(),
+        'hasInternet': hasInternet,
+        'location': (currentLat != null && currentLng != null)
+            ? {'lat': currentLat, 'lng': currentLng}
+            : null,
+        'hasPendingRequest': hasPendingRequest,
+        'isOnJob': isOnJob,
+        'isBlocked': isBlocked,
+        'ratingAvg': ratingAvg,
+        'totalReviews': totalReviews,
+        'totalJobs': totalJobs,
+      };
 
   factory ProviderProfile.fromMap(String uid, Map<String, dynamic> map) {
     final shop = parseLatLng(map['shopLocation']);
@@ -210,14 +234,15 @@ class ProviderProfile {
       closingTime: map['closingTime'] as String?,
       area: map['area'] as String? ?? '',
       photoUrl: map['photoUrl'] as String?,
-      workPhotoUrls: (map['workPhotoUrls'] as List<dynamic>? ?? const [])
-          .cast<String>(),
+      workPhotoUrls:
+          (map['workPhotoUrls'] as List<dynamic>? ?? const []).cast<String>(),
       approvalStatus: ApprovalStatusX.fromValue(
         map['approvalStatus'] as String?,
       ),
       availabilityOn: map['availabilityOn'] as bool? ?? false,
       availableUntil: parseDate(map['availableUntil']),
       lastSeen: parseDate(map['lastSeen']),
+      hasInternet: map['hasInternet'] as bool? ?? true,
       currentLat: loc?.lat,
       currentLng: loc?.lng,
       hasPendingRequest: map['hasPendingRequest'] as bool? ?? false,
@@ -236,6 +261,7 @@ class ProviderProfile {
     bool? availabilityOn,
     DateTime? availableUntil,
     DateTime? lastSeen,
+    bool? hasInternet,
     double? currentLat,
     double? currentLng,
     bool? hasPendingRequest,
@@ -244,37 +270,39 @@ class ProviderProfile {
     double? ratingAvg,
     int? totalReviews,
     int? totalJobs,
-  }) => ProviderProfile(
-    uid: uid,
-    name: name,
-    phone: phone,
-    serviceId: serviceId,
-    description: description ?? this.description,
-    experienceYears: experienceYears,
-    priceList: priceList ?? this.priceList,
-    cnic: cnic,
-    cnicPhotoUrl: cnicPhotoUrl,
-    shopName: shopName,
-    shopAddress: shopAddress,
-    shopLat: shopLat,
-    shopLng: shopLng,
-    shopPhotoUrl: shopPhotoUrl,
-    openingTime: openingTime,
-    closingTime: closingTime,
-    area: area,
-    photoUrl: photoUrl,
-    workPhotoUrls: workPhotoUrls,
-    approvalStatus: approvalStatus ?? this.approvalStatus,
-    availabilityOn: availabilityOn ?? this.availabilityOn,
-    availableUntil: availableUntil ?? this.availableUntil,
-    lastSeen: lastSeen ?? this.lastSeen,
-    currentLat: currentLat ?? this.currentLat,
-    currentLng: currentLng ?? this.currentLng,
-    hasPendingRequest: hasPendingRequest ?? this.hasPendingRequest,
-    isOnJob: isOnJob ?? this.isOnJob,
-    isBlocked: isBlocked ?? this.isBlocked,
-    ratingAvg: ratingAvg ?? this.ratingAvg,
-    totalReviews: totalReviews ?? this.totalReviews,
-    totalJobs: totalJobs ?? this.totalJobs,
-  );
+  }) =>
+      ProviderProfile(
+        uid: uid,
+        name: name,
+        phone: phone,
+        serviceId: serviceId,
+        description: description ?? this.description,
+        experienceYears: experienceYears,
+        priceList: priceList ?? this.priceList,
+        cnic: cnic,
+        cnicPhotoUrl: cnicPhotoUrl,
+        shopName: shopName,
+        shopAddress: shopAddress,
+        shopLat: shopLat,
+        shopLng: shopLng,
+        shopPhotoUrl: shopPhotoUrl,
+        openingTime: openingTime,
+        closingTime: closingTime,
+        area: area,
+        photoUrl: photoUrl,
+        workPhotoUrls: workPhotoUrls,
+        approvalStatus: approvalStatus ?? this.approvalStatus,
+        availabilityOn: availabilityOn ?? this.availabilityOn,
+        availableUntil: availableUntil ?? this.availableUntil,
+        lastSeen: lastSeen ?? this.lastSeen,
+        hasInternet: hasInternet ?? this.hasInternet,
+        currentLat: currentLat ?? this.currentLat,
+        currentLng: currentLng ?? this.currentLng,
+        hasPendingRequest: hasPendingRequest ?? this.hasPendingRequest,
+        isOnJob: isOnJob ?? this.isOnJob,
+        isBlocked: isBlocked ?? this.isBlocked,
+        ratingAvg: ratingAvg ?? this.ratingAvg,
+        totalReviews: totalReviews ?? this.totalReviews,
+        totalJobs: totalJobs ?? this.totalJobs,
+      );
 }

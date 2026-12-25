@@ -140,7 +140,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Available Now'),
+                  label: const Text('Online'),
+                  selected: _badgeFilter == ProviderBadge.online,
+                  onSelected: (_) =>
+                      setState(() => _badgeFilter = ProviderBadge.online),
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: const Text('Available'),
                   selected: _badgeFilter == ProviderBadge.available,
                   onSelected: (_) =>
                       setState(() => _badgeFilter = ProviderBadge.available),

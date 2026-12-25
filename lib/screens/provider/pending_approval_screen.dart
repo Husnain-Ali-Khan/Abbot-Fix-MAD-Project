@@ -55,7 +55,7 @@ class PendingApprovalScreen extends StatelessWidget {
             Text(
               approved
                   ? 'Admin approved your profile. Open your dashboard '
-                      'and turn on Available Now to receive requests.'
+                      'and turn on the Availability switch to receive requests.'
                   : rejected
                       ? 'Admin rejected this profile. Please check your '
                           'CNIC/documents and register again.'

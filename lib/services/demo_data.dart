@@ -78,6 +78,7 @@ class DemoData {
       required int jobs,
       bool available = true,
       bool online = true,
+      bool hasInternet = true,
       bool onJob = false,
       String? shopName,
       String? shopAddress,
@@ -102,8 +103,10 @@ class DemoData {
         approvalStatus: approval,
         availabilityOn: available,
         availableUntil: available ? now.add(const Duration(hours: 3)) : null,
-        // Online = fresh heartbeat. Offline demo = heartbeat 10 min old.
+        // In app = fresh heartbeat. Not in app = heartbeat 10 min old
+        // (with switch ON + internet that is the Available example).
         lastSeen: online ? now : now.subtract(const Duration(minutes: 10)),
+        hasInternet: hasInternet,
         currentLat: lat,
         currentLng: lng,
         isOnJob: onJob,
@@ -172,9 +175,27 @@ class DemoData {
         rating: 4.7,
         reviews: 92,
         jobs: 110,
-        online: false, // shows the Offline badge
+        online: false, // Available: switch ON + internet, not in app
         shopName: 'Bilal Barber Shop',
         shopAddress: 'Supply Bazaar, Abbottabad',
+      ),
+      p(
+        uid: 'demo-barber-4',
+        name: 'Imran Shah',
+        serviceId: 'barber',
+        area: 'Kakul Road',
+        lat: 34.1750,
+        lng: 73.2300,
+        description: 'Haircut and beard specialist, evening hours.',
+        experience: 7,
+        prices: const [
+          PriceItem(name: 'Beard', price: 400),
+          PriceItem(name: 'Haircut', price: 800),
+        ],
+        rating: 4.5,
+        reviews: 41,
+        jobs: 55,
+        available: false, // Offline: availability switch is OFF
       ),
       p(
         uid: 'demo-plumber-1',

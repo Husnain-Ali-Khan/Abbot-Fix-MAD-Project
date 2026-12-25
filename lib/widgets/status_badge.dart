@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
 
-/// Green Available Now / orange Busy / grey Offline badge.
+/// Green Online / blue Available / orange Busy / grey Offline badge.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.badge});
 
@@ -12,6 +12,7 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (badge) {
+      ProviderBadge.online => AppTheme.online,
       ProviderBadge.available => AppTheme.available,
       ProviderBadge.busy => AppTheme.busy,
       ProviderBadge.offline => AppTheme.offline,
@@ -70,18 +71,16 @@ class VerifiedChip extends StatelessWidget {
   }
 }
 
-/// One-line-each explanation of the Available / Busy / Offline rules,
-/// shown under the search filters so customers (and teachers in a
-/// viva) can see exactly what each badge means.
+/// One-line-each explanation of the Online / Available / Busy /
+/// Offline rules, shown under the search filters so customers (and
+/// teachers in a viva) can see exactly what each badge means.
 ///
-/// Rules (ProviderProfile.badge): Available = approved + availability
-/// switch ON (auto-expires after 4 hours) + online heartbeat fresh
-/// (<= 1 minute) + not on a job + no pending request — only these
-/// providers can receive a request. Busy = on an accepted/on-the-way/
-/// arrived job, or a request is waiting in its 3-minute window.
-/// Offline = switch off/expired, heartbeat stale (app closed), or not
-/// approved/blocked. "Online" alone only means the heartbeat is
-/// fresh; the switch must also be ON to be Available.
+/// Rules (ProviderProfile.badge): Online = switch ON + internet +
+/// currently in the app. Available = switch ON + internet, not in
+/// the app — request still reaches him (push in real mode). Both can
+/// receive requests. Busy = on a job or a request is waiting
+/// (3 minutes). Offline = switch off/expired, no internet, or not
+/// approved/blocked.
 class BadgeLegend extends StatelessWidget {
   const BadgeLegend({super.key});
 
@@ -99,9 +98,15 @@ class BadgeLegend extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _LegendLine(
+            color: AppTheme.online,
+            text: 'Online — switch ON, internet on, in the app now. '
+                'Can receive your request.',
+          ),
+          SizedBox(height: 4),
+          _LegendLine(
             color: AppTheme.available,
-            text: 'Available Now — online, switch ON, free. '
-                'Only these can receive your request.',
+            text: 'Available — switch ON and internet on, not in '
+                'the app. Can still receive your request.',
           ),
           SizedBox(height: 4),
           _LegendLine(
@@ -112,7 +117,7 @@ class BadgeLegend extends StatelessWidget {
           SizedBox(height: 4),
           _LegendLine(
             color: AppTheme.offline,
-            text: 'Offline — switch OFF/expired, app closed, or not '
+            text: 'Offline — switch OFF/expired, no internet, or not '
                 'approved yet. Cannot receive requests.',
           ),
         ],

@@ -224,3 +224,40 @@ role switch, logout).
 
 Verification: `flutter analyze` clean, `flutter test` all 29 passed
 (4 new in `test/v5_feedback_test.dart`). Not run on a phone here.
+
+## v6 add-on (25 Dec 2026): Online / Available / Busy / Offline
+
+New provider status rules (priority Busy > Online > Available > Offline):
+
+| Status | Colour | Rule | Can receive request? |
+|---|---|---|---|
+| Online | Green | Availability switch ON (not expired, 4h) + device has internet + provider is currently in the app (heartbeat fresh, <= 1 min) | Yes |
+| Available | Blue | Switch ON + device has internet, but provider is NOT in the app (heartbeat stale) | Yes (push notification in real mode) |
+| Busy | Orange | On a job (accepted / on the way / arrived) or a request is waiting (3-minute window) | No |
+| Offline | Grey | Switch OFF/expired, OR no internet, OR not approved/blocked | No |
+
+- In the app but no internet = Offline (unreachable).
+- Search sorts Online, then Available, Busy, Offline. Filter chips:
+  All / Online / Available / Busy. Legend under the chips explains
+  all four.
+- Provider dashboard switch is renamed "Availability" (so it is not
+  confused with the Available status) and shows the current status
+  with a one-line meaning plus internet state.
+- Internet detection: new `connectivity_plus` dependency
+  (`flutter pub get` required). Own provider's internet is checked
+  when the dashboard opens, on every 30-second heartbeat, on
+  connectivity change, and when toggling the switch; stored as
+  `hasInternet` on the profile (Firestore writes include it too).
+- Demo barbers show all four: Ahmed = Online, Bilal = Available
+  (switch ON + internet, not in app), Usman = Busy, Imran = Offline
+  (switch OFF). Restart keeps Bilal Available (stale heartbeat is
+  preserved on purpose; only the 4-hour window is refreshed).
+
+Boundary for real mode: a closed app cannot report live internet.
+"Available" therefore means the switch was left ON within its
+4-hour window and internet was on when last known; the request
+reaches the provider by push notification. If his phone is actually
+offline then, the request simply expires after 3 minutes and the
+customer can pick another provider. In demo mode, other providers'
+internet state is stored/simulated; only the signed-in provider
+gets a real connectivity check.
